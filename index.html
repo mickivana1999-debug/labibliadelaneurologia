@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3539AE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Biblia Neuro App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout: app de una columna, barra arriba + pestañas abajo; letra grande para usar en la camilla. Paleta del atlas: índigo y violeta como los mapas. */
+:root{
+  --bg:#F2F3FA; --surface:#FFFFFF; --ink:#171A33; --muted:#535979; --line:#DCDFEE;
+  --accent:#3539AE; --accent-ink:#FFFFFF; --accent-soft:#E6E7FA; --violet:#6A44C4;
+  --ok:#17704A; --ok-soft:#E1F2E8; --warn:#8A5200; --warn-soft:#FFF0D6; --bad:#AF2A20; --bad-soft:#FCE5E2;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fs:18px; --r:14px; --tabs-h:68px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1022; --surface:#181B33; --ink:#ECEEFA; --muted:#A4A9CA; --line:#2B2F52;
+  --accent:#9095FF; --accent-ink:#0E1022; --accent-soft:#23275A; --violet:#B59EFF;
+  --ok:#72D3A2; --ok-soft:#12301F; --warn:#F2B860; --warn-soft:#33260F; --bad:#FF8F85; --bad-soft:#3A1715; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1022; --surface:#181B33; --ink:#ECEEFA; --muted:#A4A9CA; --line:#2B2F52;
+  --accent:#9095FF; --accent-ink:#0E1022; --accent-soft:#23275A; --violet:#B59EFF;
+  --ok:#72D3A2; --ok-soft:#12301F; --warn:#F2B860; --warn-soft:#33260F; --bad:#FF8F85; --bad-soft:#3A1715; color-scheme:dark}
+:root[data-size="xl"]{--fs:21px}
+html{font-size:var(--fs)}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.55;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+h1,h2,h3,h4{font-family:var(--f-head);line-height:1.25;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:6px}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---- Entrada con código ---- */
+#gate{min-height:100vh;display:grid;place-items:center;padding-block:32px}
+.gate-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 22px;display:grid;gap:16px;max-width:440px;width:100%}
+.gate-card .brand{font-family:var(--f-head);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--violet)}
+.gate-card h1{font-size:1.5rem}
+.gate-card p{margin:0;color:var(--muted)}
+label{font-weight:700}
+input[type=text],input[type=search]{width:100%;box-sizing:border-box;font:inherit;font-size:1.1rem;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus{border-color:var(--accent);outline:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 20px;border-radius:12px;border:2px solid transparent;font-weight:700;font-size:1rem;text-decoration:none;text-align:center}
+.btn-main{background:var(--accent);color:var(--accent-ink)}
+.btn-soft{background:var(--accent-soft);color:var(--accent)}
+.btn-line{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-block{width:100%}
+.err{color:var(--bad);font-weight:700;margin:0}
+
+/* ---- Barra superior y pestañas ---- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:8px;min-height:58px}
+.top h1{font-size:1.05rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{min-width:48px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:inline-grid;place-items:center;font-weight:700;font-family:var(--f-head)}
+.icon-btn svg{width:22px;height:22px}
+main{padding-block:20px calc(var(--tabs-h) + 32px + env(safe-area-inset-bottom,0px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabs .row{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tab{min-height:var(--tabs-h);border:0;background:none;display:grid;place-items:center;align-content:center;gap:2px;font-size:.74rem;font-weight:700;color:var(--muted);min-width:0;padding:0 2px}
+.tab svg{width:26px;height:26px}
+.tab[aria-current="page"]{color:var(--accent)}
+
+/* ---- Inicio ---- */
+.stack{display:grid;gap:16px}
+.eyebrow{font-family:var(--f-head);font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--violet);margin:0}
+.hello h2{font-size:1.6rem;margin-top:4px}
+.cards{display:grid;gap:12px}
+.card-go{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;text-align:left;width:100%;padding:16px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
+a.card-go{text-decoration:none;color:inherit}
+.card-go .ic{width:52px;height:52px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.card-go .ic svg{width:28px;height:28px}
+.card-go strong{display:block;font-family:var(--f-head);font-size:1.05rem}
+.card-go span{color:var(--muted);font-size:.9rem;display:block}
+.card-go .chev{color:var(--muted)}
+.card-go.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card-go.primary .ic{background:rgba(255,255,255,.16);color:inherit}
+.card-go.primary span,.card-go.primary .chev{color:inherit;opacity:.85}
+.pearl{border-radius:var(--r);padding:16px 18px;background:var(--surface);border:1px dashed var(--violet)}
+.pearl p{margin:6px 0 0;font-size:1.05rem}
+.results{display:grid;gap:8px}
+.res{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.res small{display:block;color:var(--muted);font-size:.8rem}
+.chip{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-right:6px}
+.progress{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--ok);border-radius:99px}
+
+/* ---- Teoría ---- */
+.part-h{margin-top:8px}
+.mod-list{display:grid;gap:8px}
+.mod{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.mod .num{width:44px;height:44px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--f-head);font-weight:700;font-variant-numeric:tabular-nums}
+.mod.done .num{background:var(--ok-soft);color:var(--ok)}
+.mod small{display:block;color:var(--muted);font-size:.82rem}
+.prose{display:grid;gap:12px;min-width:0}
+.prose p{margin:0}
+.prose h4{font-size:1.05rem;margin-top:10px;color:var(--accent)}
+.prose ul,.prose ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.callout{border-radius:12px;padding:14px 16px;border-left:5px solid var(--accent);background:var(--accent-soft)}
+.callout.alerta{border-color:var(--warn);background:var(--warn-soft)}
+.callout.clave{border-color:var(--violet)}
+.callout b.lbl{display:block;font-family:var(--f-head);font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tbl table{border-collapse:collapse;width:100%;min-width:460px;font-size:.92rem}
+.tbl th,.tbl td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{background:var(--accent-soft);color:var(--accent);font-family:var(--f-head);font-size:.8rem}
+.tbl tr:last-child td{border-bottom:0}
+.sec-title{font-size:1.2rem;margin-top:12px}
+.mapcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:grid}
+.mapcard .imgbtn{border:0;padding:0;background:var(--bg);display:block;position:relative}
+.mapcard img{display:block;width:100%;height:auto;aspect-ratio:1122/1402;object-fit:cover}
+.zoomhint{position:absolute;right:10px;bottom:10px;background:var(--surface);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:.8rem;font-weight:700;border:1px solid var(--line)}
+.mapcard .body{padding:14px 16px;display:grid;gap:10px}
+.mapcard h3{font-size:1.05rem}
+.kv b{color:var(--accent)}
+.err-box{background:var(--bad-soft);border-radius:10px;padding:10px 12px}
+.err-box b{color:var(--bad)}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+.row-btns .btn{flex:1 1 200px}
+
+/* ---- Mapas ---- */
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.fchip{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:700}
+.fchip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.thumb{border:1px solid var(--line);background:var(--surface);border-radius:12px;overflow:hidden;padding:0;text-align:left;display:grid}
+.thumb img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:top;display:block;background:var(--bg)}
+.thumb span{padding:8px 10px;font-size:.85rem;font-weight:700;line-height:1.3}
+.thumb span em{display:block;font-style:normal;color:var(--violet);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+
+/* ---- Examen guiado ---- */
+.steps{display:flex;gap:6px}
+.steps i{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.q-h{font-size:1.35rem}
+.opts{display:grid;gap:10px}
+.opt{width:100%;text-align:left;padding:16px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);display:grid;gap:4px}
+.opt strong{font-family:var(--f-head);font-size:1.05rem}
+.opt span{color:var(--muted);font-size:.92rem}
+.opt:hover{border-color:var(--accent)}
+.tip{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:.95rem}
+.result-hero{border-radius:18px;padding:20px;background:var(--accent);color:var(--accent-ink);display:grid;gap:6px}
+.result-hero .big{font-family:var(--f-head);font-size:2.1rem;font-weight:700;line-height:1.1}
+.result-hero p{margin:0;opacity:.92}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:8px}
+.panel h3{font-size:1.02rem}
+.panel ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.panel.urgent{border:2px solid var(--bad);background:var(--bad-soft)}
+.panel.urgent h3{color:var(--bad)}
+.panel.trauma{border:2px solid var(--warn);background:var(--warn-soft)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links button{min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:.88rem}
+.legal{color:var(--muted);font-size:.85rem;margin:0}
+
+/* ---- Preguntas ---- */
+.quiz-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:14px}
+.qmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:.88rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ans{width:100%;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center}
+.ans b{width:36px;height:36px;border-radius:99px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--f-head)}
+.ans.ok{border-color:var(--ok);background:var(--ok-soft)}
+.ans.ok b{background:var(--ok);color:var(--surface);border-color:var(--ok)}
+.ans.no{border-color:var(--bad);background:var(--bad-soft)}
+.ans[disabled]{cursor:default}
+.explain{border-radius:12px;padding:14px 16px;background:var(--accent-soft)}
+.explain p{margin:4px 0 0}
+.score{font-family:var(--f-head);font-size:3rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+
+/* ---- Casos ---- */
+.caso{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:10px}
+.caso h3{font-size:1.05rem}
+.caso p{margin:0}
+.caso .reso{border-top:1px dashed var(--line);padding-top:10px}
+.caso .reso ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+
+/* ---- Contame lo que ves ---- */
+.checks{display:grid;gap:10px}
+.check{width:100%;text-align:left;padding:14px 16px;border-radius:var(--r);border:2px solid var(--line);background:var(--surface);display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center}
+.check i{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700}
+.check[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.check[aria-pressed="true"] i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dx{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:10px}
+.dx .rank{font-family:var(--f-head);font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--violet)}
+.dx h3{font-size:1.15rem}
+.dx ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.why{color:var(--ok);font-weight:700}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--violet)}
+
+/* ---- Sumar a tu consultorio ---- */
+.coupon{border:2px dashed var(--violet);border-radius:var(--r);padding:16px;display:grid;gap:10px;background:var(--surface)}
+.coupon .code{font-family:var(--f-head);font-weight:700;font-size:1.5rem;letter-spacing:.08em;color:var(--violet);user-select:all}
+.prod{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:start}
+.prod .cover{width:96px;aspect-ratio:3/4;border-radius:6px 10px 10px 6px;background:linear-gradient(160deg,var(--accent),var(--violet));color:#fff;padding:10px 8px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--f-head);font-weight:700;font-size:.66rem;line-height:1.2;box-shadow:inset 6px 0 0 rgba(0,0,0,.18)}
+.prod .cover img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.prod .cover.has-img{padding:0;background:none;box-shadow:none}
+.prod h3{font-size:1.05rem}
+.prod p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.prod .price{font-family:var(--f-head);font-weight:700;color:var(--ink);margin-top:8px}
+.prod .btn{margin-top:10px;min-height:48px}
+.btn[aria-disabled="true"]{opacity:.55;pointer-events:none}
+@media (max-width:380px){.prod{grid-template-columns:72px 1fr}.prod .cover{width:72px}}
+/* tienda v2: tarjeta vertical, tapa grande, precio protagonista, contador real */
+.deal{border-radius:18px;padding:16px;background:linear-gradient(135deg,var(--bad),#E0457B);color:#fff;display:grid;gap:8px;text-align:center}
+.deal b{font-family:var(--f-head);font-size:1.05rem}
+.deal .clock{display:flex;justify-content:center;gap:8px}
+.deal .clock span{background:rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;min-width:54px;font-family:var(--f-head);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.deal .clock small{display:block;font-size:.65rem;font-weight:600;opacity:.85;letter-spacing:.05em;text-transform:uppercase}
+.deal p{margin:0;font-size:.85rem;opacity:.95}
+.offer{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:grid}
+.offer.hot{border:2px solid var(--violet);box-shadow:0 14px 34px -16px rgba(106,68,196,.55)}
+.offer .pic{position:relative;background:var(--bg)}
+.offer .pic img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.offer .rib{position:absolute;top:12px;left:12px;background:var(--bad);color:#fff;font-family:var(--f-head);font-weight:700;font-size:1rem;padding:6px 12px;border-radius:99px}
+.offer .tag{position:absolute;top:12px;right:12px;background:var(--violet);color:#fff;font-weight:700;font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;padding:6px 10px;border-radius:99px}
+.offer .in{padding:16px;display:grid;gap:8px}
+.offer h3{font-size:1.2rem}
+.offer .logro{margin:0;color:var(--muted);font-size:.95rem}
+.offer .pr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.offer .now{font-family:var(--f-head);font-weight:700;font-size:1.9rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.offer .was{color:var(--muted);text-decoration:line-through;font-size:1rem}
+.offer .save{color:var(--ok);font-weight:700;font-size:.9rem}
+.offer .btn{min-height:58px;font-size:1.05rem}
+.offer .fine{margin:0;font-size:.78rem;color:var(--muted);text-align:center}
+
+/* ---- Zoom ---- */
+#zoom{position:fixed;inset:0;z-index:50;background:rgba(8,9,20,.94);display:grid;grid-template-rows:auto 1fr}
+#zoom .zbar{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));color:#fff}
+#zoom .zbar span{font-weight:700;font-size:.9rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zoom .zbtn{min-width:52px;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:1.2rem}
+#zoom .zarea{overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom,0px)}
+#zoom img{display:block;margin:0 auto;max-width:none}
+@media (prefers-reduced-motion:no-preference){.fade{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+
+</head>
+<body>
+<div id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <span class="brand">Biblia Neuro · App</span>
+    <h1>La Biblia de la Neurología Veterinaria</h1>
+    <p>Escribe el código de acceso que te llegó en el mail de tu compra. Lo pides una sola vez en cada teléfono.</p>
+    <div style="display:grid;gap:8px">
+      <label for="code">Código de acceso</label>
+      <input type="text" id="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="Ej.: NEURO2026">
+    </div>
+    <p class="err" id="gateErr" hidden></p>
+    <button class="btn btn-main btn-block" type="submit">Entrar</button>
+    <p class="legal">Material de referencia para veterinarios y estudiantes avanzados. Complementa el juicio clínico, no lo reemplaza.</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top"><div class="wrap">
+    <button class="icon-btn" id="backBtn" aria-label="Volver" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="topTitle">Inicio</h1>
+    <button class="icon-btn" id="sizeBtn" aria-label="Cambiar el tamaño de la letra">A+</button>
+  </div></header>
+  <main><div class="wrap" id="view"></div></main>
+  <nav class="tabs" aria-label="Secciones"><div class="row">
+    <button class="tab" data-go="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Inicio</button>
+    <button class="tab" data-go="paciente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4H9z"/><path d="M6 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1"/><path d="M9 13l2 2 4-4"/></svg>Paciente</button>
+    <button class="tab" data-go="estudiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6"/></svg>Estudiar</button>
+    <button class="tab" data-go="mapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Mapas</button>
+    <button class="tab" data-go="sumar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/><path d="M12 14v3"/></svg>Sumar</button>
+  </div></nav>
+</div>
+
+<div id="zoom" hidden role="dialog" aria-modal="true" aria-label="Mapa ampliado">
+  <div class="zbar">
+    <span id="zTitle"></span>
+    <div style="display:flex;gap:8px">
+      <button class="zbtn" id="zOut" aria-label="Alejar">−</button>
+      <button class="zbtn" id="zIn" aria-label="Acercar">+</button>
+      <button class="zbtn" id="zClose" aria-label="Cerrar" style="font-size:1rem;padding-inline:14px">Cerrar</button>
+    </div>
+  </div>
+  <div class="zarea" id="zArea"><img id="zImg" alt=""></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var D = {"parts": [{"n": 1, "title": "Cómo funciona", "modules": [{"n": 1, "title": "La médula espinal en una hoja", "html": "<p>Para neurolocalizar no hace falta memorizar toda la anatomía. Alcanza con tres ideas.</p><h4>Idea 1. La médula es más corta que la columna.</h4><p>Imagina un cable dentro de un tubo. En el cachorro miden casi lo mismo, pero al crecer el tubo (la columna) se estira más que el cable (la médula). Resultado: en la zona lumbar, cada segmento de la médula queda <strong>más adelante (craneal)</strong> que la vértebra que lleva su mismo nombre.</p><ul><li>En la mayoría de los perros, los segmentos <strong>L4 a S3</strong> están dentro de las vértebras <strong>L3 a L5</strong>.</li><li>La médula termina alrededor de la vértebra <strong>L6</strong> (a veces en L7, sobre todo en perros pequeños). Más atrás solo siguen las raíces nerviosas: la <strong>cola de caballo</strong>.</li><li>En el <strong>gato</strong> la médula llega más lejos: hasta <strong>L7 o el sacro</strong>.</li><li>Son medidas aproximadas: cambian con el tamaño y entre individuos.</li></ul><p>Un dato más: la médula tiene 8 segmentos cervicales, aunque hay 7 vértebras cervicales. Después siguen 13 torácicos, 7 lumbares, 3 sacros y los caudales.</p><div class=\"callout clave\"><b class=\"lbl\">En la clínica</b>una fractura de la <strong>vértebra L4</strong> puede dañar los <strong>segmentos L4–S3</strong>. Tú localizas <strong>segmentos</strong> de médula; después buscas qué vértebra los cubre.</div><h4>Idea 2. Hay dos zonas «gruesas» que manejan los miembros.</h4><p>La médula tiene dos ensanchamientos, las <strong>intumescencias</strong>. De ahí salen los nervios de los miembros:</p><ul><li><strong>C6–T2 (intumescencia cervicotorácica):</strong> plexo braquial → miembros torácicos.</li><li><strong>L4–S3 (intumescencia lumbosacra):</strong> nervios femoral (L4–L6), ciático (L6–S1) y pudendo (S1–S3) → miembros pélvicos, vejiga y ano.</li></ul><p>Estas dos zonas dividen la médula en <strong>4 regiones clínicas</strong>: C1–C5, C6–T2, T3–L3 y L4–S3. Toda la neurolocalización trabaja con estas 4 regiones.</p><h4>Idea 3. Las funciones se pierden siempre en el mismo orden.</h4><p>Cuando algo comprime la médula, las primeras fibras en dañarse son las más gruesas y superficiales; las últimas, las más finas y profundas. Las de la propiocepción están entre las primeras; las del dolor profundo, al final.</p><p><strong>Orden de pérdida:</strong> propiocepción → movimiento voluntario → sensibilidad superficial → <strong>sensibilidad profunda</strong>.</p><p>La recuperación va al revés: lo último que se perdió es lo primero que vuelve.</p><div class=\"callout clave\"><b class=\"lbl\">En la clínica</b>si un paciente perdió la sensibilidad profunda, ya perdió todo lo anterior: la lesión es grave. Por eso es el dato que más pesa en el pronóstico.</div>", "maps": [{"n": 1, "title": "Médula y vértebras: no coinciden", "mirar": "la regla de los segmentos lumbosacros dentro de las vértebras L3–L5 y el final de la médula en L6–L7 (perro). Es una regla aproximada: varía con el tamaño.", "error": "pedir la radiografía «de L6–L7» porque el animal tiene signos de L4–S3. La lesión puede estar en las vértebras L3–L5.", "extra": ""}, {"n": 2, "title": "Las intumescencias y qué inervan", "mirar": "C6–T2 → plexo braquial → miembro torácico. L4–S3 → femoral, ciático y pudendo → miembro pélvico, vejiga, ano.", "error": "pensar que una lesión cervical «baja» (C6–T2) solo afecta a los torácicos. También afecta a los pélvicos, con signos de NMS.", "extra": ""}, {"n": 3, "title": "El orden en que se pierden las funciones", "mirar": "la escalera propiocepción → motor → superficial → profunda, y la flecha de recuperación en sentido inverso.", "error": "dar un pronóstico sin haber evaluado la sensibilidad profunda.", "extra": ""}]}, {"n": 2, "title": "Neurona motora superior y neurona motora inferior", "html": "<p>Todo el examen de los miembros se resume en una pregunta: <strong>¿los signos son de NMS o de NMI?</strong> Para responderla, piensa en dos piezas: un <strong>cable</strong> y un <strong>conductor</strong>.</p><h4>La NMI es el cable que llega al músculo.</h4><p>Nace en la médula (o en los núcleos de los pares craneales, en la cabeza) y llega al músculo por la raíz y el nervio. Cuando hablamos de «NMI» incluimos todo ese recorrido: neurona, raíz, nervio, unión neuromuscular y músculo. Es el único camino para que el músculo se contraiga, y es también el tramo final de todos los reflejos.</p><p><strong>Si se corta el cable,</strong> al músculo no le llega nada:</p><ul><li>parálisis <strong>flácida</strong> (el miembro queda blando);</li><li>reflejos <strong>disminuidos o ausentes</strong>;</li><li>tono <strong>disminuido</strong>;</li><li>atrofia <strong>rápida y marcada</strong> (se ve en 1 a 2 semanas).</li></ul><h4>La NMS es el conductor: maneja y frena.</h4><p>Nace en el encéfalo y baja por la médula hasta la NMI. Hace tres cosas: inicia el movimiento voluntario, mantiene el tono para sostenerse de pie y <strong>frena los reflejos</strong> para que no sean exagerados.</p><p><strong>Si se lesiona la NMS,</strong> el cable sigue sano pero nadie lo controla:</p><ul><li>parálisis <strong>espástica</strong> (el miembro queda rígido);</li><li>reflejos <strong>normales o aumentados</strong> (falta el freno);</li><li>tono <strong>normal o aumentado</strong>;</li><li>atrofia <strong>leve y tardía</strong>, solo por no usar el miembro.</li></ul><p>A veces aparece el <strong>reflejo extensor cruzado</strong>: estimulas un miembro y el del otro lado se estira. Es otro signo de NMS.</p><div class=\"callout clave\"><b class=\"lbl\">La regla de oro</b>los miembros cuyos segmentos están <strong>en</strong> la lesión muestran <strong>NMI</strong> (se cortó su cable). Todos los miembros que quedan <strong>detrás</strong> (caudales) de la lesión muestran <strong>NMS</strong> (perdieron al conductor).</div><p><strong>Ejemplo:</strong> una hernia en T13–L1 no toca ninguna intumescencia. Los torácicos están normales, porque la lesión está detrás de ellos. Los pélvicos muestran NMS, porque quedaron sin conductor. Si la lesión estuviera en L5, dañaría la intumescencia lumbosacra, es decir, el cable de los pélvicos: los pélvicos mostrarían NMI.</p>", "maps": [{"n": 4, "title": "NMS vs NMI", "mirar": "la tabla de 5 filas (función motora, tono, reflejos, atrofia, reacciones posturales).", "error": "confundir «parálisis» con «NMI». Los dos tipos de lesión pueden causar parálisis; la diferencia está en los reflejos y el tono.", "extra": ""}, {"n": 5, "title": "El freno y el cable", "mirar": "el esquema encéfalo → médula → NMI → músculo, con el «freno» (NMS) y el «cable» (NMI) y qué pasa al cortar cada uno.", "error": "pensar que reflejos aumentados significan que el animal está «mejor». Significan pérdida del control de la NMS.", "extra": ""}, {"n": 6, "title": "Tono y atrofia: cómo se ve en el paciente", "mirar": "el miembro flácido con atrofia marcada en días (NMI) frente al miembro rígido con atrofia leve en semanas (NMS).", "error": "no palpar las masas musculares. La atrofia rápida de un grupo muscular orienta al nervio o segmento afectado.", "extra": ""}]}, {"n": 3, "title": "Los reflejos espinales", "html": "<p>Un reflejo espinal funciona <strong>solo, sin el encéfalo</strong>. Golpeas el tendón (o pinzas un dedo), la señal entra a la médula por un nervio sensitivo y vuelve enseguida al músculo por la NMI. Ese circuito es el <strong>arco reflejo</strong>.</p><p>Desde arriba, la NMS le pone un <strong>freno</strong> al arco para que la respuesta sea moderada.</p><p>Por eso cada reflejo te da dos pistas:</p><ol><li><strong>Ausente o disminuido:</strong> se dañó el circuito, en ese segmento o en sus nervios. La lesión está <strong>ahí</strong> (NMI).</li><li><strong>Normal o aumentado:</strong> el circuito funciona. Si además ese miembro tiene déficits, lo que falta es el freno: la lesión está <strong>craneal</strong> a ese segmento (NMS).</li></ol><div class=\"callout alerta\"><b class=\"lbl\">Lo más importante del módulo</b>que el animal retire la pata cuando le pinzas un dedo es un <strong>reflejo</strong>, y el reflejo no pasa por el cerebro. <strong>No prueba que sienta dolor.</strong> Para saber si siente, tiene que haber una respuesta consciente: gira la cabeza, se queja o intenta morder (Módulo 4).</div><p><strong>Cómo se anotan:</strong> 0 ausente · 1 disminuido · 2 normal · 3 aumentado · 4 aumentado con clonus (el músculo sigue contrayéndose en sacudidas repetidas).</p><h4>Miembro pélvico (intumescencia L4–S3)</h4><ul><li><strong>Patelar:</strong> golpe en el ligamento de la rótula, con la rodilla un poco flexionada. Nervio <strong>femoral, L4–L6</strong>. Es el más confiable del pélvico.</li><li><strong>Flexor o de retirada:</strong> pinzas un dedo y el miembro se encoge. Nervio <strong>ciático, L6–S1</strong> (algunas fuentes lo extienden hasta S2); el femoral ayuda a flexionar la cadera.</li><li><strong>Tibial craneal y gastrocnemio:</strong> nervios peroneo y tibial (L6–S1). Son menos confiables: úsalos solo como apoyo.</li><li><strong>Perineal:</strong> tocas el periné y se contrae el ano y baja la cola. Nervio <strong>pudendo, S1–S3</strong>.</li></ul><h4>Miembro torácico (intumescencia C6–T2)</h4><ul><li><strong>Flexor o de retirada:</strong> pinzas un dedo y el miembro se encoge. Evalúa <strong>C6–T2</strong> (varios nervios del plexo braquial).</li><li><strong>Extensor carporradial:</strong> golpe en el músculo extensor carporradial y el carpo se estira. Nervio <strong>radial, C7–T2</strong>.</li><li><strong>Bíceps (C6–C8) y tríceps (C7–T2):</strong> cuesta obtenerlos aun en animales sanos. Que no aparezcan no significa nada por sí solo.</li></ul><h4>Reflejo panicular (cutáneo del tronco)</h4><p>Pellizcas la piel a los costados de la columna, empezando desde atrás (cerca de la cadera) y avanzando hacia adelante. Lo normal es que la piel del tronco se contraiga.</p><p>Cómo funciona: el pellizco entra a la médula en ese nivel y <strong>sube por la médula</strong> hasta C8–T1, de donde sale el nervio que contrae la piel. Si en el camino hay una lesión, la señal no puede subir.</p><ul><li><strong>En una lesión T3–L3:</strong> desde atrás no hay respuesta; a medida que avanzas, aparece. El punto donde aparece queda un poco <strong>por detrás</strong> de la lesión: como regla práctica, 1 a 2 vértebras (en un estudio clínico, entre 0 y 4, con más frecuencia 2 o 3). Te ayuda a ubicar la lesión en un rango de unas 4 vértebras.</li><li><strong>Si falta en todo el tronco, de uno o de los dos lados:</strong> piensa en una lesión C8–T1 o del plexo braquial (busca también síndrome de Horner).</li></ul><h4>Las trampas que más confunden</h4><ul><li><strong>Patelar «aumentado» que no es NMS (pseudohiperreflexia):</strong> en una lesión del <strong>ciático (L6–S1)</strong>, el patelar parece exagerado. No es que sobre fuerza: faltan los músculos flexores que normalmente frenan la patada. Patelar aumentado + flexor disminuido en el mismo miembro = <strong>L6–S1, no T3–L3</strong>.</li><li><strong>Perros geriátricos:</strong> pueden perder el patelar de los dos lados sin tener una enfermedad neurológica.</li><li><strong>Animal tenso o asustado:</strong> puede frenar sus propios reflejos. Repite el examen con el animal tranquilo y acostado de lado.</li></ul>", "maps": [{"n": 7, "title": "El arco reflejo", "mirar": "el circuito receptor → aferente → médula → NMI → músculo, y la flecha de la NMS que lo frena.", "error": "interpretar el reflejo flexor como prueba de que el animal siente.", "extra": ""}, {"n": 8, "title": "Reflejos del miembro pélvico", "mirar": "cada reflejo con su nervio y su segmento.", "error": "examinar en estación. Los reflejos se evalúan en decúbito lateral y relajado.", "extra": ""}, {"n": 9, "title": "Reflejos del miembro torácico", "mirar": "el flexor torácico como reflejo principal y el extensor carporradial como apoyo.", "error": "concluir NMI porque el bíceps o el tríceps no responden.", "extra": ""}, {"n": 10, "title": "Panicular y perineal", "mirar": "el «corte» del panicular para ubicar lesiones T3–L3 (regla práctica: 1 a 2 vértebras; en la clínica puede ser hasta 4) y el perineal para S1–S3.", "error": "olvidar el perineal en el paciente que no orina o tiene incontinencia.", "extra": ""}, {"n": 11, "title": "Interpretar los reflejos (y las trampas)", "mirar": "la escala 0–4 y las 3 trampas: pseudohiperreflexia, geriátricos, animal tenso.", "error": "neurolocalizar con un solo reflejo. Se interpreta el patrón completo de cada par de miembros.", "extra": ""}]}, {"n": 4, "title": "Propiocepción, reacciones posturales y sensibilidad", "html": "<h4>Las reacciones posturales te dicen SI hay un problema neurológico, pero no DÓNDE está.</h4><p>Para que un animal corrija una pata mal apoyada tiene que funcionar toda la cadena: la pata siente su posición, el nervio lleva el aviso, la médula lo sube, el encéfalo lo procesa y la orden baja otra vez hasta el músculo. Si falla cualquier eslabón, la corrección se demora o no aparece.</p><p>Por eso son la mejor prueba para responder <strong>«¿es neurológico o es ortopédico?»</strong>. Si el problema es solo ortopédico y tú sostienes el peso del animal, corrige normal: sin cargar peso, el dolor de la articulación no le impide corregir.</p><h4>Las que más usas en la clínica:</h4><ul><li><strong>Posicionamiento propioceptivo:</strong> sosteniendo el peso del animal, apoyas la pata sobre el dorso de los dedos y miras cuánto tarda en darla vuelta. Lo normal es que corrija enseguida.</li><li><strong>Salto (hopping):</strong> sostienes al animal sobre un solo miembro y lo desplazas hacia el costado; tiene que acompañar con saltitos. Es la <strong>más sensible</strong>: detecta déficits leves y diferencias entre un lado y el otro.</li><li><strong>Carretilla, hemiestación y hemimarcha:</strong> sirven para completar en animales grandes o poco colaboradores.</li></ul><h4>Sensibilidad: ¿el dolor llega al cerebro?</h4><ul><li><strong>Superficial:</strong> pellizcas la piel con una pinza. Si el animal reacciona de forma consciente, la sensibilidad profunda también está, y no hace falta evaluarla.</li><li><strong>Profunda:</strong> aprietas con una <strong>pinza hemostática sobre la falange</strong> (el hueso del dedo), con presión firme y creciente. La respuesta que vale es <strong>consciente</strong>: gira la cabeza, se queja, intenta morder o cambia la expresión. <strong>Si solo retira la pata, es el reflejo flexor, no dolor.</strong></li></ul><p><strong>Grados de lesión medular</strong> (se usan sobre todo en la hernia toracolumbar)</p><p>Siguen el orden de pérdida que viste en el Módulo 1:</p><ol><li>Solo dolor.</li><li>Camina, pero con debilidad y ataxia (paresia ambulatoria).</li><li>No camina, pero mueve los miembros (paresia no ambulatoria).</li><li>No mueve los miembros, pero <strong>siente</strong> el dolor profundo (plejia con sensibilidad profunda).</li><li>No mueve los miembros y <strong>no siente</strong> el dolor profundo (plejia sin sensibilidad profunda).</li></ol><p>El pronóstico cae claramente en el grado 5. En la hernia toracolumbar, con sensibilidad profunda la mayoría vuelve a caminar; sin ella, alrededor de la mitad (50 a 60 % según las series) vuelve a caminar con cirugía, y cuanto antes se opera, mejor.</p>", "maps": [{"n": 12, "title": "Reacciones posturales", "mirar": "posicionamiento propioceptivo y salto, cómo se hacen y qué es normal.", "error": "evaluar la propiocepción sin sostener el peso del animal. Un animal con dolor o debilidad ortopédica «falla» por eso.", "extra": ""}, {"n": 13, "title": "Sensibilidad profunda: el dato que cambia todo", "mirar": "primero la superficial, después la profunda en la falange, y mirar la cabeza, no la pata.", "error": "confundir el reflejo flexor con sensibilidad profunda.", "extra": ""}, {"n": 14, "title": "Grados de lesión medular", "mirar": "los 5 grados y qué conducta y pronóstico corresponde a cada uno.", "error": "no volver a evaluar. Un grado 3 puede pasar a 5 en horas: reevalúa en cada control.", "extra": ""}]}, {"n": 5, "title": "La vejiga neurogénica", "html": "<p>Para orinar hacen falta dos cosas: que la vejiga se contraiga y que el esfínter se abra. Los nervios que manejan eso salen de los segmentos <strong>S1–S3</strong> (nervios pélvico y pudendo), y la NMS los coordina desde arriba. Por eso cualquier lesión medular puede dar problemas para orinar, y hay que revisar la vejiga del paciente <strong>todos los días</strong>.</p><p>La lógica es la misma que en los miembros:</p><p><strong>Vejiga de NMS: el esfínter queda «cerrado con fuerza».</strong> (lesión craneal a S1: cervical, T3–L3 o L4–L7)</p><p>Se perdió el freno de arriba y el esfínter queda contraído.</p><ul><li>Vejiga <strong>llena y firme</strong>; cuesta mucho vaciarla apretando.</li><li>Puede gotear por rebalse, aunque esté llena.</li><li>Reflejo perineal y tono anal <strong>normales</strong>.</li></ul><p><strong>Vejiga de NMI: todo queda «flojo».</strong> (lesión S1–S3, de la cola de caballo o de los nervios pélvico y pudendo)</p><p>Se cortaron los cables: ni la vejiga ni el esfínter tienen fuerza.</p><ul><li>Vejiga <strong>llena y blanda</strong>; se vacía fácil apretando.</li><li>Gotea orina todo el tiempo.</li><li>Reflejo perineal <strong>disminuido o ausente</strong>, esfínter anal flojo.</li></ul><h4>Manejo general</h4><ul><li>Vacía la vejiga <strong>varias veces por día</strong> (lo habitual es cada 6 a 8 horas, y nunca menos de una vez al día): apretando en la de NMI, y con sonda cuando no se puede vaciar así.</li><li>En la vejiga de NMS no fuerces la expresión manual (el esfínter está cerrado con fuerza): prefiere la sonda.</li><li>Apretar la vejiga casi nunca la vacía del todo (en un estudio en perros parapléjicos vació en promedio la mitad): controla la orina que queda con sonda o ecografía.</li><li>Vigila la infección urinaria (es frecuente) y la piel del periné.</li><li>Hay fármacos que relajan el esfínter o ayudan a contraer la vejiga; se indican según el caso y con criterio del médico tratante.</li></ul>", "maps": [{"n": 15, "title": "Vejiga de NMS vs vejiga de NMI", "mirar": "la tabla de comparación (vejiga, expresión manual, goteo, perineal, tono anal) y el manejo de cada una.", "error": "dar el alta sin verificar que el paciente vacía la vejiga. La retención urinaria daña el detrusor en pocos días.", "extra": ""}]}]}, {"n": 2, "title": "El examen y la neurolocalización", "modules": [{"n": 6, "title": "El examen neurológico en 4 pasos", "html": "<p>El examen neurológico no es una lista de pruebas sueltas: es un recorrido que siempre se hace <strong>en el mismo orden</strong>, para no saltear nada y para no provocar dolor antes de tiempo. Lo resumimos en cuatro pasos.</p><h4>1. Mirar (sin tocar al paciente)</h4><ul><li><strong>Anamnesis:</strong> ¿desde cuándo? (agudo o crónico), ¿cómo evolucionó? (progresivo, estático o con mejoría), ¿hubo trauma?, ¿hay dolor?, ¿orina y defeca?</li><li><strong>Estado mental:</strong> alerta, deprimido, estuporoso (solo responde a estímulos dolorosos) o en coma (no responde). Un estado mental alterado orienta al <strong>encéfalo</strong>, no a la médula.</li><li><strong>Postura:</strong> inclinación de la cabeza, rigidez de los torácicos (Schiff-Sherrington), cifosis por dolor, base amplia.</li><li><strong>Marcha:</strong> ¿camina?, ¿hay ataxia?, ¿paresia o plejia?, ¿cojera? Observa los cuatro miembros y las uñas: el desgaste del dorso de las uñas indica que arrastra los dedos.</li></ul><h4>2. Tocar (de lo menos molesto a lo más doloroso)</h4><ul><li>Reacciones posturales (con el peso sostenido).</li><li>Reflejos espinales y tono, en decúbito lateral.</li><li>Reflejo panicular y perineal.</li><li>Pares craneales, si hay sospecha de encéfalo.</li><li>Sensibilidad superficial y, si hace falta, profunda.</li><li><strong>Palpación de la columna al final</strong>, de caudal a craneal, buscando dolor (hiperestesia). Si la haces primero, el animal se tensa y el resto del examen pierde valor.</li></ul><div class=\"callout alerta\"><b class=\"lbl\">Paciente con trauma</b>si sospechas fractura o luxación, <strong>no lo hagas caminar ni le flexiones el cuello o la columna</strong>. Evalúa reflejos y sensibilidad con el animal inmovilizado en decúbito, moviendo solo los miembros.</div><h4>3. Localizar</h4><p>Define NMS o NMI en cada par de miembros y cruza con la tabla de regiones (Módulo 7). Si hay alteración del estado mental o de pares craneales, la lesión está en el encéfalo.</p><h4>4. Decidir</h4><p>Con la localización, la forma de presentación (aguda o crónica, con dolor o sin dolor) y la sensibilidad profunda, decides: qué estudio pedir, qué tratamiento iniciar, si derivas y qué le explicas al tutor.</p>", "maps": [{"n": 16, "title": "El examen en 4 pasos", "mirar": "el orden Mirar → Tocar → Localizar → Decidir y qué incluye cada paso.", "error": "palpar la columna al principio. El dolor hace que el animal se tense y altera los reflejos.", "extra": ""}, {"n": 17, "title": "Marcha: ataxia, paresia y plejia", "mirar": "los tres tipos de ataxia y la escala de debilidad: paresia ambulatoria → no ambulatoria → plejia.", "error": "llamar «ataxia» a cualquier marcha anormal. La ataxia es falta de coordinación; la paresia es falta de fuerza. Pueden ir juntas.", "extra": ""}, {"n": 18, "title": "Pares craneales rápidos", "mirar": "las pruebas que se hacen en 2 minutos y qué nervios evalúa cada una.", "error": "interpretar la falta de respuesta de amenaza como ceguera sin evaluar el nervio facial (VII): si no puede parpadear, no responde aunque vea.", "extra": ""}]}, {"n": 7, "title": "Neurolocalización", "html": "<p>Con el examen hecho, la neurolocalización es casi automática. Solo tienes que responder dos preguntas: <strong>¿cómo están los torácicos? ¿cómo están los pélvicos?</strong> (normales, con signos de NMS o con signos de NMI). Después buscas en la tabla la fila que coincide con lo que encontraste: esa es la región.</p><div class=\"tbl\"><table><thead><tr><th>Región</th><th>Miembros torácicos</th><th>Miembros pélvicos</th></tr></thead><tbody><tr><td>Encéfalo</td><td>NMS + alteración del estado mental o de pares craneales</td><td>NMS</td></tr><tr><td>C1–C5</td><td>NMS</td><td>NMS</td></tr><tr><td>C6–T2</td><td>NMI</td><td>NMS</td></tr><tr><td>T3–L3</td><td>Normales</td><td>NMS</td></tr><tr><td>L4–S3</td><td>Normales</td><td>NMI</td></tr><tr><td>Neuromuscular (difuso)</td><td>NMI</td><td>NMI</td></tr></tbody></table></div><h4>Tres situaciones que confunden:</h4><ul><li><strong>¿Neuro u orto?</strong> Un problema ortopédico produce cojera y dolor al manipular articulaciones o huesos, con <strong>reacciones posturales y reflejos normales</strong>. Un problema neurológico produce déficits propioceptivos, ataxia o cambios en los reflejos. Ojo: una raíz nerviosa comprimida (por ejemplo, una hernia que comprime la raíz C6 o L7) produce <strong>cojera con dolor</strong> que parece ortopédica: se llama «signo de la raíz».</li><li><strong>Schiff-Sherrington:</strong> el animal tiene los <strong>torácicos rígidos, estirados hacia adelante</strong>, y los pélvicos paralizados. Parece una lesión cervical, pero no lo es: si examinas los torácicos, la <strong>propiocepción, los reflejos y el movimiento voluntario son normales</strong>. ¿Por qué pasa? Unas neuronas de la zona lumbar frenan, en condiciones normales, a los músculos extensores de los torácicos. Una lesión <strong>aguda y grave</strong> de la médula torácica o lumbar craneal corta ese freno, y los torácicos quedan rígidos. Indica una lesión grave, pero <strong>por sí sola no define el pronóstico</strong>: el dato que manda sigue siendo la sensibilidad profunda.</li><li><strong>El gato:</strong> los patrones son los mismos que en el perro. La diferencia es que el gato que no camina de atrás puede tener un <strong>tromboembolismo aórtico</strong>, que no es medular (lo ves en el Mapa 41).</li></ul>", "maps": [{"n": 19, "title": "Neurolocalización en el perro", "mirar": "la tabla de regiones y la secuencia de 4 pasos para llegar al segmento.", "error": "examinar solo los miembros que el tutor dice que «no funcionan». Siempre se evalúan los cuatro.", "extra": ""}, {"n": 20, "title": "Neurolocalización en el gato", "mirar": "los reflejos del pélvico que separan una lesión antes de L4 (normales o aumentados) de una lesión L4–S3 (disminuidos o ausentes).", "error": "no palpar el pulso femoral ni la temperatura de los miembros en un gato parapléjico.", "extra": ""}, {"n": 21, "title": "Árbol: ¿dónde está la lesión?", "mirar": "el recorrido de preguntas sí/no hasta la región.", "error": "saltear la pregunta del estado mental y de los pares craneales, y localizar en médula una lesión que está en el encéfalo.", "extra": ""}, {"n": 22, "title": "¿Neuro u orto?", "mirar": "la tabla de diferencias y el «signo de la raíz».", "error": "pensar que una rotura bilateral de ligamento cruzado es una paraparesia. Si las reacciones posturales con soporte son normales, es ortopédico.", "extra": ""}, {"n": 23, "title": "Schiff-Sherrington", "mirar": "la postura y por qué no es una lesión cervical.", "error": "dar un pronóstico malo solo por la postura, sin evaluar la sensibilidad profunda.", "extra": ""}]}, {"n": 8, "title": "Qué estudio pedir y cuándo", "html": "<p><strong>Primero neurolocalizas, después pides el estudio de esa región.</strong> Un estudio pedido sin localización es caro y confunde.</p><ul><li><strong>Radiografía simple:</strong> dos proyecciones (lateral y ventrodorsal) de la región, incluyendo vértebras craneales y caudales. Sirve para ver <strong>fracturas, luxaciones, discoespondilitis, lisis ósea y malformaciones</strong>. Un espacio intervertebral disminuido <strong>sugiere</strong> una hernia, pero <strong>la radiografía no la confirma</strong>: no ve la médula ni el disco herniado.</li><li><strong>Mielografía:</strong> contraste en el espacio subaracnoideo; delimita compresiones. Hoy se usa poco donde hay TC o RM, y tiene riesgos (por ejemplo, convulsiones).</li><li><strong>Tomografía computarizada (TC):</strong> muy buena para hueso (fracturas) y para hernias de disco mineralizadas, frecuentes en razas condrodistróficas. Es rápida.</li><li><strong>Resonancia magnética (RM):</strong> el estudio de elección para la <strong>médula y el disco</strong>. Es la que muestra el embolismo fibrocartilaginoso, la inflamación y los tumores.</li><li><strong>Líquido cefalorraquídeo (LCR):</strong> para sospecha de enfermedad inflamatoria o infecciosa (mielitis, meningitis). Se toma después de la imagen.</li><li><strong>Laboratorio:</strong> hemograma y bioquímica (estado general y anestesia), CK (enfermedad muscular), anticuerpos contra el receptor de acetilcolina (miastenia gravis), urocultivo y serología de <em>Brucella canis</em> (discoespondilitis).</li></ul><h4>Cuándo derivar:</h4><ul><li>Paresia no ambulatoria o plejia (grados 3 a 5).</li><li><strong>Ausencia de sensibilidad profunda: es urgente.</strong></li><li>Empeoramiento durante el tratamiento médico.</li><li>Sospecha de fractura o luxación inestable.</li><li>Dolor cervical con déficits neurológicos.</li><li>Recaídas, o falta de respuesta al tratamiento médico.</li><li>Cuando el diagnóstico necesita TC o RM y no las tienes.</li></ul>", "maps": [{"n": 24, "title": "Radiografía de columna", "mirar": "cómo pedirla, la lectura en 6 pasos y lo que la radiografía no te dice.", "error": "dar por confirmada una hernia con una radiografía.", "extra": ""}, {"n": 25, "title": "Qué estudio para qué", "mirar": "la tabla estudio → para qué sirve → limitación.", "error": "pedir LCR antes de la imagen, o pedir una radiografía «de toda la columna».", "extra": ""}, {"n": 26, "title": "Cuándo derivar", "mirar": "las 7 señales de derivación y cuál es urgente.", "error": "esperar a ver si mejora con tratamiento médico a un paciente que ya perdió la marcha.", "extra": ""}]}, {"n": 9, "title": "Tratamiento inicial", "html": "<p>El tratamiento inicial depende de <strong>cuánto camina el paciente</strong> y de <strong>si tiene sensibilidad profunda</strong>.</p><p><strong>Paciente con dolor o paresia ambulatoria (grados 1 y 2):</strong> tratamiento médico.</p><ul><li><strong>Reposo estricto de al menos 4 semanas</strong> (recomendación del consenso ACVIM): jaula o espacio reducido sin muebles, salidas cortas con correa solo para orinar y defecar; sin saltos, sin escaleras y sin paseos sueltos.</li><li><strong>Analgesia multimodal:</strong> antiinflamatorio no esteroideo (AINE) durante al menos 5 a 7 días si no hay contraindicación, gabapentinoides (gabapentina o pregabalina) para el dolor neuropático y, si hace falta, relajantes musculares. Si el dolor es tan intenso que necesita opioides, el consenso recomienda <strong>internar</strong> al paciente hasta controlarlo.</li><li><strong>Reevaluación neurológica</strong> en cada control. Si empeora, cambia la conducta.</li></ul><h4>Dosis de referencia en el perro</h4><div class=\"callout alerta\"><b class=\"lbl\">Las dosis son orientativas.</b>Varían según cada caso: peso, edad, función renal y hepática, otras patologías del paciente y fármacos que ya recibe. Ajústalas siempre con criterio clínico y verifica en un formulario actualizado. <strong>En el gato, varias de estas dosis son distintas.</strong></div><div class=\"tbl\"><table><thead><tr><th>Fármaco</th><th>Dosis orientativa (perro)</th><th>Nota</th></tr></thead><tbody><tr><td>Meloxicam (AINE)</td><td>0,2 mg/kg el primer día, luego 0,1 mg/kg cada 24 h</td><td>Nunca junto con corticoides ni con otro AINE</td></tr><tr><td>Gabapentina</td><td>10–15 mg/kg VO cada 8 h</td><td>Dolor neuropático; puede dar sedación</td></tr><tr><td>Metadona (opioide)</td><td>0,1–0,25 mg/kg IM o IV</td><td>Dolor intenso: con el paciente internado</td></tr><tr><td>Buprenorfina (opioide)</td><td>0,01–0,03 mg/kg IV o IM cada 6–8 h</td><td>Dolor moderado</td></tr></tbody></table></div><p><strong>Corticoides: no de rutina.</strong> El consenso del ACVIM no recomienda los corticoides en la fase aguda de la hernia toracolumbar: no demostraron mejorar el resultado y aumentan los efectos adversos gastrointestinales (úlceras, hemorragia, perforación de colon). <strong>Nunca combines corticoide con AINE</strong>, ni dos AINE entre sí.</p><p><strong>Paciente no ambulatorio o plégico (grados 3 a 5):</strong> estabiliza, controla el dolor, cuida la vejiga y <strong>deriva</strong> para imagen y eventual cirugía. Sin sensibilidad profunda, la derivación es urgente.</p><p><strong>Paciente con trauma:</strong> primero el paciente (vía aérea, respiración, circulación, shock), después la columna. Inmovilízalo sobre una superficie rígida y controla el dolor antes de cualquier estudio.</p><p><strong>Cuidados del paciente que no camina</strong> (en todos los casos):</p><ul><li>Vaciar la vejiga varias veces por día (Módulo 5).</li><li>Cama acolchada y seca; cambio de decúbito cada 4 horas para prevenir escaras.</li><li>Higiene de la zona perineal para evitar dermatitis por orina y heces.</li><li>Fisioterapia pasiva (movilización de las articulaciones) cuando el dolor está controlado y con el criterio del médico tratante.</li><li>Evaluar la sensibilidad profunda todos los días.</li></ul>", "maps": [{"n": 27, "title": "Árbol de tratamiento inicial", "mirar": "el árbol según la marcha y la sensibilidad profunda, y la caja «corticoides: no de rutina».", "error": "indicar corticoide y AINE juntos.", "extra": ""}, {"n": 28, "title": "Cuidados del paciente que no camina", "mirar": "las 5 rutinas diarias: vejiga, decúbito, piel, movilización y control neurológico.", "error": "enviar al paciente a la casa sin enseñarle al tutor a vaciar la vejiga.", "extra": ""}]}]}, {"n": 3, "title": "Cómo detectar cada patología", "modules": [{"n": 10, "title": "Trauma y dolor de columna", "html": "<p>En el paciente con trauma, el orden importa más que nunca: <strong>primero se salva al paciente, después se evalúa la columna</strong>. Hasta el 83 % de los animales con trauma vertebral tiene otras lesiones al mismo tiempo (tórax, abdomen, otras fracturas).</p><h4>Protocolo de llegada del atropellado</h4><ol><li><strong>Estabiliza:</strong> vía aérea, respiración, circulación, shock y hemorragias. Oxígeno y fluidoterapia según necesidad.</li><li><strong>Inmoviliza:</strong> sobre una superficie rígida (tabla o camilla), sujeto con cinta. No lo levantes doblado, no lo hagas caminar y no flexiones el cuello ni la columna.</li><li><strong>Analgesia:</strong> un opioide controla el dolor y te permite examinar mejor.</li><li><strong>Examen neurológico sin mover la columna:</strong> estado mental, postura (¿Schiff-Sherrington?), reflejos de los cuatro miembros, panicular, perineal y <strong>sensibilidad profunda</strong>. Sin reacciones posturales ni marcha mientras no descartes inestabilidad.</li><li><strong>Imagen:</strong> radiografía de toda la zona sospechosa, sin rotar al paciente (haz horizontal para la proyección lateral si es necesario). La radiografía no ve todas las fracturas (detecta alrededor del 75 % de las que muestra la tomografía): si hay déficits y la placa es normal, pide <strong>TC</strong>.</li></ol><h4>¿Estable o inestable? El modelo de los tres compartimentos</h4><p>Piensa en la vértebra como un edificio de tres pisos, de arriba hacia abajo. Si se rompe un solo piso, los otros dos la sostienen. Si se rompen dos o más, la columna se puede mover y seguir lastimando la médula.</p><ul><li><strong>Dorsal:</strong> láminas, pedículos, apófisis articulares y espinosas, y sus ligamentos.</li><li><strong>Medio:</strong> ligamento longitudinal dorsal, anillo fibroso dorsal y la parte dorsal del cuerpo vertebral.</li><li><strong>Ventral:</strong> el resto del cuerpo vertebral, el disco y el ligamento longitudinal ventral.</li></ul><div class=\"callout clave\"><b class=\"lbl\">Si hay dos o más compartimentos dañados, la lesión es inestable</b>y casi siempre quirúrgica. Mientras no lo sepas, trátala como inestable.</div><h4>Fractura, fisura y luxación</h4><ul><li><strong>Fractura:</strong> discontinuidad del hueso, con o sin desplazamiento.</li><li><strong>Fisura:</strong> fractura incompleta, sin desplazamiento. Puede no verse en la radiografía; la TC la detecta mejor.</li><li><strong>Luxación o subluxación:</strong> pérdida de la alineación entre dos vértebras, con o sin fractura asociada.</li></ul><p>Lo que define la conducta no es el nombre, sino <strong>la estabilidad y el estado neurológico</strong>. Una fisura estable con dolor y sin déficits puede manejarse con reposo, analgesia y a veces un vendaje de soporte. Una lesión inestable, con déficits o con empeoramiento neurológico, va a cirugía.</p><p><strong>Pronóstico:</strong> la sensibilidad profunda manda. En fracturas y luxaciones, la pérdida de sensibilidad profunda tiene un pronóstico mucho peor que en la hernia de disco.</p><h4>Dolor de columna sin déficits</h4><p>El animal camina bien, pero tiene la espalda arqueada (cifosis), no quiere saltar ni subir escaleras, tiembla o grita al alzarlo. En el dolor cervical, mantiene la cabeza baja y mueve los ojos en vez del cuello.</p><ul><li><strong>Ubica el dolor:</strong> palpación suave de las apófisis espinosas de caudal a craneal; presión en la zona lumbosacra; movilización del cuello con cuidado (solo si no hay trauma).</li><li><strong>Descarta lo que se confunde:</strong> dolor abdominal (palpación abdominal), cadera, rodilla y poliartritis.</li><li><strong>Las causas más frecuentes:</strong> hernia de disco (grado 1), discoespondilitis, estenosis lumbosacra, meningitis-arteritis que responde a esteroides en perros jóvenes con fiebre y dolor cervical, y tumores en animales mayores.</li><li><strong>Ojo:</strong> dolor que no cede con analgesia, fiebre o pérdida de peso son señales para pedir imagen y laboratorio.</li></ul>", "maps": [{"n": 29, "title": "El paciente atropellado: protocolo de llegada", "mirar": "los 5 pasos en orden y lo que no se hace.", "error": "hacerlo caminar «para ver cómo camina».", "extra": ""}, {"n": 30, "title": "Fractura, fisura y luxación: ¿estable o inestable?", "mirar": "los tres compartimentos y la regla de «dos o más = inestable».", "error": "descartar una fractura porque la radiografía es normal en un paciente con déficits.", "extra": ""}, {"n": 31, "title": "Dolor de columna sin déficits", "mirar": "cómo ubicar el dolor y las causas por edad.", "error": "confundir un dolor abdominal con dolor de columna.", "extra": ""}]}, {"n": 11, "title": "Patología por patología", "html": "<p>Cada mapa responde a lo mismo: <strong>quién lo tiene, cómo se presenta, cómo lo reconoces, qué pides y qué haces.</strong> La clave para sospechar la causa son cuatro datos: <strong>edad y raza, forma de inicio (aguda o crónica), si hay dolor y si es simétrico.</strong></p><h4>Hernia de disco toracolumbar (Hansen tipo I)</h4><ul><li><strong>Quién:</strong> razas condrodistróficas (salchicha, bulldog francés, beagle, pekinés, caniche), de 3 a 7 años.</li><li><strong>Cómo:</strong> inicio agudo, <strong>con dolor</strong>, en general simétrico. Lo más frecuente es entre T11 y L2.</li><li><strong>Qué ves:</strong> de dolor solo a paraplejia; pélvicos con NMS si la lesión es T3–L3.</li><li><strong>Qué pides:</strong> RM o TC. La placa solo descarta otras causas.</li><li><strong>Qué haces:</strong> grados 1–2 con tratamiento médico; grados 3–5, cirugía. Sin sensibilidad profunda, urgencia.</li><li><strong>La tipo II (protrusión):</strong> crónica y progresiva, en perros grandes y mayores; se confunde con la mielopatía degenerativa.</li></ul><h4>Hernia de disco cervical</h4><ul><li><strong>Quién:</strong> las mismas razas y también perros grandes.</li><li><strong>Cómo:</strong> el <strong>dolor es el signo principal</strong>, muchas veces sin déficits o con pocos. Cabeza baja, gritos al moverse, «signo de la raíz» (cojera de un torácico).</li><li><strong>Qué haces:</strong> analgesia y reposo si solo hay dolor; si el dolor no cede, recidiva o hay déficits, cirugía (descompresión ventral, «ventral slot»).</li></ul><h4>Embolismo fibrocartilaginoso (EFC)</h4><ul><li><strong>Quién:</strong> perros adultos de razas medianas y grandes (también miniatura schnauzer), muchas veces durante el ejercicio.</li><li><strong>Cómo:</strong> <strong>peragudo</strong>, puede gritar en el momento, pero <strong>el dolor desaparece rápido</strong>. Los signos se estabilizan en 24 horas y <strong>no progresan</strong>. Suele ser <strong>asimétrico</strong> (un lado mucho peor que el otro).</li><li><strong>Qué pides:</strong> RM (es la que lo muestra; descarta la hernia).</li><li><strong>Qué haces:</strong> no hay tratamiento específico: cuidados de soporte y <strong>fisioterapia</strong>. La mayoría (alrededor del 80 %) tiene una recuperación funcional; la mejoría suele empezar en 1 a 2 semanas. Sin sensibilidad profunda, el pronóstico es peor.</li></ul><h4>Discoespondilitis</h4><ul><li><strong>Quién:</strong> perros grandes, machos, de mediana edad.</li><li><strong>Cómo:</strong> dolor de columna, a veces fiebre, pérdida de peso y decaimiento; los déficits llegan más tarde.</li><li><strong>Qué ves en la placa:</strong> lisis de las placas terminales de las dos vértebras vecinas a un disco, con esclerosis y proliferación (puede tardar 2 a 4 semanas en verse).</li><li><strong>Qué pides:</strong> hemocultivo, urocultivo y serología de <em>Brucella canis</em> (es zoonosis).</li><li><strong>Qué haces:</strong> antibiótico según cultivo, prolongado (habitualmente varias semanas a meses) y analgesia. El agente más frecuente es <em>Staphylococcus pseudintermedius</em>.</li></ul><h4>Mielopatía degenerativa</h4><ul><li><strong>Quién:</strong> perros mayores de 8 años: ovejero alemán, bóxer, corgi, Bernés de la montaña, entre otros.</li><li><strong>Cómo:</strong> <strong>crónica, progresiva y sin dolor.</strong> Empieza con ataxia propioceptiva de los pélvicos, a veces asimétrica. En perros grandes suele llegar a la paraplejia en 6 a 12 meses, y después se afectan también los torácicos.</li><li><strong>Qué ves:</strong> pélvicos con NMS (lesión T3–L3); en etapas avanzadas, los reflejos bajan.</li><li><strong>Cómo se diagnostica:</strong> por <strong>exclusión</strong> (RM normal o sin compresión que lo explique) + test genético de <strong>SOD1</strong>. El test positivo no confirma: solo la necropsia confirma.</li><li><strong>Qué haces:</strong> no hay tratamiento que la frene; la fisioterapia y el ejercicio controlado mantienen la calidad de vida más tiempo.</li></ul><h4>Espondilomielopatía cervical (síndrome de Wobbler)</h4><ul><li><strong>Quién:</strong> dobermann (forma discal, adultos) y gran danés (forma ósea, jóvenes).</li><li><strong>Cómo:</strong> crónica y progresiva. Marcha «de dos motores»: pélvicos atáxicos con pasos largos y torácicos con pasos cortos. El dolor cervical es poco frecuente o leve.</li><li><strong>Qué pides:</strong> RM (permite ver la compresión en posiciones dinámicas).</li><li><strong>Qué haces:</strong> médico (reposo, collar de pecho en lugar de collar de cuello, analgesia) o quirúrgico según el caso.</li></ul><h4>Estenosis lumbosacra degenerativa (cola de caballo)</h4><ul><li><strong>Quién:</strong> perros grandes, de trabajo; ovejero alemán.</li><li><strong>Cómo:</strong> dolor lumbosacro, dificultad para levantarse o saltar, cola caída, lamido de los pies, cojera de un pélvico. Puede haber incontinencia.</li><li><strong>Qué ves:</strong> dolor al presionar la zona lumbosacra y al extender la cadera con la cola levantada. Reflejos de NMI en lo que depende de L7–S3: flexor disminuido, perineal disminuido, cola flácida. El patelar es normal (o parece aumentado: pseudohiperreflexia).</li><li><strong>Qué pides:</strong> RM o TC.</li><li><strong>Qué haces:</strong> reposo, AINE y control de peso; si el dolor persiste o hay déficits, cirugía.</li></ul><h4>Polirradiculoneuritis (y otras parálisis flácidas agudas)</h4><ul><li><strong>Cómo:</strong> debilidad <strong>flácida</strong> que empieza en los pélvicos y sube a los cuatro miembros en días; <strong>reflejos ausentes</strong>, tono disminuido, voz débil. La sensibilidad está conservada y el animal está alerta.</li><li><strong>Antecedente:</strong> a veces, contacto con mapaches (en América del Norte), vacunación o infección previa; muchas veces no se encuentra la causa.</li><li><strong>Diferenciales de la parálisis flácida aguda:</strong> botulismo (con afectación de pares craneales), miastenia gravis aguda y parálisis por garrapatas.</li><li><strong>Qué haces:</strong> cuidados de soporte intensivos y vigilar la respiración (puede necesitar ventilación). La mayoría se recupera en semanas a meses.</li></ul><h4>Miastenia gravis</h4><ul><li><strong>Cómo:</strong> debilidad que <strong>aparece con el ejercicio y mejora con el reposo</strong>. En la forma focal, solo regurgitación por <strong>megaesófago</strong>. Reflejos normales en reposo.</li><li><strong>Qué pides:</strong> anticuerpos contra el receptor de acetilcolina (el estudio de elección) y radiografía de tórax (megaesófago, timoma).</li><li><strong>Qué haces:</strong> inhibidores de la acetilcolinesterasa (piridostigmina) y manejo del megaesófago (alimentación en posición vertical). El mayor riesgo es la <strong>neumonía por aspiración</strong>.</li></ul><h4>El gato que no camina de atrás: ¿neurológico o tromboembolismo aórtico?</h4><p>El tromboembolismo aórtico (TEA) es una urgencia que se confunde con una lesión medular.</p><ul><li><strong>Cómo:</strong> parálisis <strong>aguda</strong> de los pélvicos, con <strong>mucho dolor</strong> y vocalización.</li><li><strong>Las 5 P:</strong> <em>pain</em> (dolor), <em>paralysis</em> (parálisis), <em>pulselessness</em> (sin pulso femoral), <em>pallor</em> (almohadillas pálidas o cianóticas, uñas que no sangran al cortarlas) y <em>poikilothermia</em> (miembros fríos).</li><li><strong>Por qué:</strong> casi siempre hay una <strong>cardiopatía de base</strong> (miocardiopatía hipertrófica).</li><li><strong>Qué haces:</strong> analgesia potente, oxígeno, evaluación cardiológica y tratamiento antitrombótico. <strong>No es un caso de columna:</strong> palpa siempre el pulso femoral en un gato que no camina.</li></ul><h4>Dosis orientativas (perro)</h4><div class=\"callout alerta\"><b class=\"lbl\">Atención</b>Varían según cada caso: peso, edad, función renal y hepática, otras patologías y fármacos que ya recibe. Verifica en un formulario actualizado.</div><div class=\"tbl\"><table><thead><tr><th>Fármaco</th><th>Dosis orientativa</th><th>Para qué</th></tr></thead><tbody><tr><td>Piridostigmina</td><td>0,5–2 mg/kg VO cada 8–12 h</td><td>Miastenia gravis</td></tr><tr><td>Cefalexina</td><td>22–30 mg/kg VO cada 8–12 h</td><td>Discoespondilitis, ajustar según cultivo</td></tr></tbody></table></div>", "maps": [{"n": 32, "title": "Hernia de disco toracolumbar", "mirar": "el perfil del paciente, los grados y la conducta en cada uno.", "error": "dar corticoides en la fase aguda.", "extra": ""}, {"n": 33, "title": "Hernia de disco cervical", "mirar": "el dolor como signo principal y el «signo de la raíz».", "error": "interpretar la cojera de un torácico como un problema ortopédico.", "extra": ""}, {"n": 34, "title": "Embolismo fibrocartilaginoso", "mirar": "peragudo, sin dolor, asimétrico y no progresivo.", "error": "confundirlo con una hernia y operar sin imagen.", "extra": ""}, {"n": 35, "title": "Discoespondilitis", "mirar": "la imagen de lisis de las placas terminales y los cultivos.", "error": "no pedir <em>Brucella canis</em> (es zoonosis).", "extra": ""}, {"n": 36, "title": "Mielopatía degenerativa", "mirar": "crónica, progresiva y sin dolor, en perros mayores.", "error": "diagnosticarla solo con el test genético.", "extra": ""}, {"n": 37, "title": "Wobbler", "mirar": "la marcha de dos motores y las razas.", "error": "usar collar de cuello en vez de pechera.", "extra": ""}, {"n": 38, "title": "Estenosis lumbosacra", "mirar": "el dolor lumbosacro y los reflejos de L7–S3.", "error": "confundirla con displasia de cadera.", "extra": ""}, {"n": 39, "title": "Polirradiculoneuritis y parálisis flácidas", "mirar": "flácido y ascendente, con sensibilidad conservada; los diferenciales.", "error": "no vigilar la respiración.", "extra": ""}, {"n": 40, "title": "Miastenia gravis", "mirar": "debilidad con el ejercicio y el megaesófago.", "error": "no pensar en miastenia ante un perro que regurgita.", "extra": ""}, {"n": 41, "title": "El gato que no camina de atrás", "mirar": "las 5 P y el pulso femoral.", "error": "pedir una placa de columna sin palpar el pulso.", "extra": ""}]}, {"n": 12, "title": "Diagnóstico diferencial rápido", "html": "<p>Cuando sabes <strong>dónde</strong> está la lesión y <strong>cómo se presentó</strong>, la lista de causas posibles se achica sola. Hazte estas preguntas en orden y después busca en la tabla la fila que coincide:</p><ol><li><strong>¿Dónde está?</strong> (la región del Módulo 7)</li><li><strong>¿Cómo empezó?</strong> Peragudo (minutos a horas), agudo (días) o crónico (semanas a meses).</li><li><strong>¿Progresa?</strong></li><li><strong>¿Hay dolor?</strong></li><li><strong>¿Es simétrico?</strong></li></ol><div class=\"tbl\"><table><thead><tr><th>Presentación</th><th>Pensar en</th></tr></thead><tbody><tr><td>Peragudo, no progresa después de 24 h, sin dolor, asimétrico</td><td>Embolismo fibrocartilaginoso, extrusión de núcleo pulposo no compresiva</td></tr><tr><td>Agudo, con dolor</td><td>Hernia de disco tipo I, trauma, discoespondilitis, meningitis</td></tr><tr><td>Crónico y progresivo, sin dolor</td><td>Mielopatía degenerativa, hernia tipo II, Wobbler, algunos tumores</td></tr><tr><td>Crónico y progresivo, con dolor</td><td>Tumores, discoespondilitis, estenosis lumbosacra</td></tr><tr><td>Agudo, flácido, ascendente, 4 miembros</td><td>Polirradiculoneuritis, botulismo, miastenia aguda, garrapatas</td></tr><tr><td>Gato, agudo, pélvicos, mucho dolor, sin pulso</td><td>Tromboembolismo aórtico</td></tr></tbody></table></div>", "maps": [{"n": 42, "title": "Diferenciales por localización", "mirar": "las causas más frecuentes en cada región.", "error": "pensar solo en hernia de disco ante cualquier paciente que no camina.", "extra": ""}, {"n": 43, "title": "Agudo o crónico · con dolor o sin dolor", "mirar": "contesta las dos preguntas (¿de golpe o de a poco? ¿le duele?) y busca tu cuadro. El gato sin pulso va en «de golpe, con dolor», pero no es columna.", "error": "no preguntar cómo empezó: el inicio orienta más que cualquier estudio.", "extra": ""}]}, {"n": 13, "title": "Casos clínicos", "html": "<p>Lee el caso, decide antes de mirar la resolución y compárala con lo que hubieras hecho.</p>", "maps": [], "casos": [{"title": "Salchicha de 5 años que no se para de atrás", "pres": "<p>Ayer saltó del sillón y gritó. Hoy no camina de atrás. Torácicos normales; pélvicos sin movimiento voluntario, patelar aumentado, flexor presente. Panicular cortado a la altura de L3. Sensibilidad profunda presente.</p>", "res": "<ul><li><strong>Localización:</strong> T3–L3 (torácicos normales, pélvicos con NMS). El panicular ubica la lesión cerca de L1–L2.</li><li><strong>Grado:</strong> 4 (plejia con sensibilidad profunda).</li><li><strong>Sospecha:</strong> hernia de disco tipo I.</li><li><strong>Conducta:</strong> analgesia, sin corticoides, cuidado de la vejiga, <strong>derivar para RM o TC y cirugía</strong>.</li></ul>"}, {"title": "Labrador de 6 años, perdió la pata trasera izquierda jugando", "pres": "<p>Gritó jugando con la pelota; a los minutos no apoyaba el pélvico izquierdo. Al día siguiente está igual, sin dolor a la palpación de la columna. Pélvico izquierdo con déficits, derecho casi normal. Sensibilidad profunda presente.</p>", "res": "<ul><li><strong>Localización:</strong> T3–L3, asimétrica.</li><li><strong>Sospecha:</strong> embolismo fibrocartilaginoso (peragudo, no progresa, sin dolor, asimétrico).</li><li><strong>Conducta:</strong> RM para confirmar; tratamiento de soporte y fisioterapia. Pronóstico favorable.</li></ul>"}, {"title": "Perro mestizo atropellado", "pres": "<p>Llega en brazos del tutor, en shock. Torácicos rígidos en extensión, pero con buena propiocepción; pélvicos flácidos, sin movimiento; reflejos pélvicos presentes; sensibilidad profunda ausente.</p>", "res": "<ul><li><strong>Primero:</strong> estabilizar el shock, inmovilizar sobre una tabla y analgesia.</li><li><strong>Postura:</strong> Schiff-Sherrington (no es lesión cervical).</li><li><strong>Localización:</strong> T3–L3. <strong>Grado 5.</strong></li><li><strong>Conducta:</strong> radiografía sin rotar al paciente y TC; <strong>derivación urgente</strong>. Pronóstico reservado.</li></ul>"}, {"title": "Ovejero alemán de 10 años que «arrastra las patas»", "pres": "<p>Hace 6 meses que arrastra los dedos de atrás, cada vez peor. No tiene dolor. Pélvicos con ataxia propioceptiva y reflejos normales a aumentados; torácicos normales.</p>", "res": "<ul><li><strong>Localización:</strong> T3–L3.</li><li><strong>Sospecha:</strong> mielopatía degenerativa (crónica, progresiva, sin dolor) frente a hernia tipo II o tumor.</li><li><strong>Conducta:</strong> RM para descartar compresión; test de SOD1; fisioterapia.</li></ul>"}, {"title": "Gata de 9 años que de repente no camina de atrás", "pres": "<p>Grita y no deja que la toquen. Pélvicos fríos, almohadillas pálidas, sin pulso femoral.</p>", "res": "<ul><li><strong>Diagnóstico presuntivo:</strong> tromboembolismo aórtico. <strong>No es columna.</strong></li><li><strong>Conducta:</strong> analgesia potente, oxígeno y evaluación cardiológica urgente.</li></ul>"}]}]}]};
+var HASHES = {"5e6a0724cc88e7e96f2a9b651e0cdfdeebe0b995e937ac073ffee75ad2f1381a": "ar", "3d740ca86ba4864d206f13f301c3db321b6f2f65329a6a68a999c4767f68a67b": "latam"};
+var PRODS = {"ar": {"pdfs": "https://drive.google.com/drive/folders/18PyY65poCRe-uaB7qqeCYp-b3XvV_I6k", "cupon": "", "cupon_texto": "Pégalo en el pago, en «código de descuento».", "productos": [{"nombre": "Colección completa de Neurología", "img": "img/tienda-coleccion.webp", "rib": "−71 %", "destacado": "La que te faltó", "logro": "¿No la sumaste después de tu compra? La neuro que no es médula, para dejar de derivar esos casos.", "link": "https://tiendadigitalonline.winnerfy.app/checkout/coleccion-completa-de-neurologia-veterinaria-cliente-app"}, {"nombre": "Pack Ortopedia + Endocrinología", "img": "img/tienda-pack.webp", "rib": "−70 %", "destacado": "Conviene más", "logro": "Las dos Biblias juntas, más baratas que por separado.", "link": "https://tiendadigitalonline.winnerfy.app/checkout/pack-ortopedia-endocrinologia-veterinaria-precio-cliente-app"}, {"nombre": "La Biblia de la Ortopedia", "img": "img/tienda-orto.webp", "rib": "−70 %", "logro": "Resuelve luxaciones, vendajes y fracturas, y lee la placa sin dudar.", "link": "https://tiendadigitalonline.winnerfy.app/checkout/la-biblia-de-la-ortopedia-veterinaria-precio-cliente-app"}, {"nombre": "La Biblia de la Endocrinología", "img": "img/tienda-endo.webp", "rib": "−70 %", "logro": "Ordena los casos endocrinos: qué pedir en orden y cómo tratar.", "link": "https://tiendadigitalonline.winnerfy.app/checkout/la-biblia-de-la-endocrinologia-veterinaria-precio-cliente-ap"}], "v2": true, "oferta_texto": "Es el precio con el que estamos lanzando la App. Va a aumentar y no podemos asegurarte hasta cuándo se mantiene: si te interesa, aprovechalo ahora.", "oferta_titulo": "🔥 Precio de lanzamiento, solo para clientes de la App"}, "latam": {"pdfs": "https://drive.google.com/drive/folders/18PyY65poCRe-uaB7qqeCYp-b3XvV_I6k", "cupon": "", "cupon_texto": "Pégalo en el pago, en «código de descuento».", "productos": [{"nombre": "Pack Ortopedia + Endocrinología", "img": "img/tienda-pack.webp", "rib": "−70 %", "destacado": "Conviene más", "logro": "Las dos Biblias juntas, más baratas que por separado.", "link": "https://vetpedia.shop/checkout/pack-ortopedia-endocrinologia-veterinaria-precio-cliente-app"}, {"nombre": "La Biblia de la Ortopedia", "img": "img/tienda-orto.webp", "rib": "−70 %", "logro": "Resuelve luxaciones, vendajes y fracturas, y lee la placa sin dudar.", "link": "https://vetpedia.shop/checkout/la-biblia-de-la-ortopedia-veterinaria-precio-cliente-app"}, {"nombre": "La Biblia de la Endocrinología", "img": "img/tienda-endo.webp", "rib": "−70 %", "logro": "Ordena los casos endocrinos: qué pedir en orden y cómo tratar.", "link": "https://vetpedia.shop/checkout/la-biblia-de-la-endocrinologia-veterinaria-precio-cliente-ap"}], "v2": true, "oferta_texto": "Es el precio con el que estamos lanzando la App. Va a aumentar y no podemos asegurarte hasta cuándo se mantiene: si te interesa, aprovéchalo ahora.", "oferta_titulo": "🔥 Precio de lanzamiento, solo para clientes de la App"}};
+function region(){ return HASHES[sget("bn_ok")] || "ar"; }
+var IMG = function(n){ return "img/mapa-" + (n<10?"0":"") + n + ".webp"; };
+
+/* ---------- guardado local (puede fallar: la app anda igual) ---------- */
+var mem = {};
+function sget(k){ try{ var v = localStorage.getItem(k); return v===null ? (k in mem ? mem[k] : null) : v; }catch(e){ return k in mem ? mem[k] : null; } }
+function sset(k,v){ mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+function getRead(){ try{ return JSON.parse(sget("bn_leidos")||"[]"); }catch(e){ return []; } }
+
+/* ---------- datos derivados ---------- */
+var MODS = [], MAPS = {};
+D.parts.forEach(function(p){ p.modules.forEach(function(m){ m.part = p.n; m.partTitle = p.title; MODS.push(m); m.maps.forEach(function(mp){ mp.mod = m.n; MAPS[mp.n] = mp; }); }); });
+var MAPNUMS = Object.keys(MAPS).map(Number).sort(function(a,b){return a-b;});
+function modByN(n){ for(var i=0;i<MODS.length;i++) if(MODS[i].n===n) return MODS[i]; return null; }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function fold(s){ return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); }
+function strip(h){ return String(h).replace(/<[^>]+>/g," "); }
+
+/* ---------- entrada con código ---------- */
+function sha(t){
+  if(!(window.crypto && crypto.subtle)) return Promise.reject();
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function(b){
+    return Array.prototype.map.call(new Uint8Array(b),function(x){ return ("0"+x.toString(16)).slice(-2); }).join("");
+  });
+}
+var gate = document.getElementById("gate"), app = document.getElementById("app");
+function openApp(){ gate.hidden = true; app.hidden = false; render(); }
+document.getElementById("gateForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var raw = document.getElementById("code").value.toUpperCase().replace(/\s+/g,"");
+  var errEl = document.getElementById("gateErr");
+  if(!raw){ errEl.textContent = "Escribe tu código para entrar."; errEl.hidden = false; return; }
+  sha(raw).then(function(h){
+    if(HASHES[h]){ sset("bn_ok", h); errEl.hidden = true; openApp(); }
+    else { errEl.textContent = "Ese código no es correcto. Revisa el mail de tu compra o escríbenos y te lo reenviamos."; errEl.hidden = false; }
+  }, function(){ errEl.textContent = "Tu navegador no pudo comprobar el código. Ábrela desde Chrome o Safari actualizados."; errEl.hidden = false; });
+});
+
+/* ---------- tamaño de letra ---------- */
+var sizeBtn = document.getElementById("sizeBtn");
+function applySize(){ var xl = sget("bn_size")==="xl"; if(xl) document.documentElement.setAttribute("data-size","xl"); else document.documentElement.removeAttribute("data-size"); sizeBtn.textContent = xl ? "A−" : "A+"; }
+sizeBtn.addEventListener("click", function(){ sset("bn_size", sget("bn_size")==="xl" ? "" : "xl"); applySize(); });
+applySize();
+
+/* ---------- navegación ---------- */
+var view = document.getElementById("view"), topTitle = document.getElementById("topTitle"), backBtn = document.getElementById("backBtn");
+function go(h){ if(location.hash === "#"+h) render(); else location.hash = h; }
+document.querySelectorAll(".tab").forEach(function(t){ t.addEventListener("click", function(){ go(t.getAttribute("data-go")); }); });
+backBtn.addEventListener("click", function(){ history.length > 1 ? history.back() : go("inicio"); });
+window.addEventListener("hashchange", function(){ if(!app.hidden) render(); });
+view.addEventListener("click", function(e){
+  var el = e.target.closest("[data-go]"); if(el){ e.preventDefault(); go(el.getAttribute("data-go")); return; }
+  var z = e.target.closest("[data-zoom]"); if(z){ openZoom(+z.getAttribute("data-zoom")); }
+});
+
+function setTab(name){ document.querySelectorAll(".tab").forEach(function(t){ if(t.getAttribute("data-go")===name) t.setAttribute("aria-current","page"); else t.removeAttribute("aria-current"); }); }
+function frame(title, tab, back, html){
+  topTitle.textContent = title; setTab(tab); backBtn.hidden = !back;
+  view.innerHTML = '<div class="stack fade">' + html + '</div>';
+  window.scrollTo(0,0);
+}
+
+function render(){
+  var h = (location.hash||"").replace("#","") || "inicio";
+  var m;
+  if(h==="inicio") return home();
+  if(h==="paciente") return patientHub();
+  if(h==="localizar") return patient();
+  if(h==="signos") return signs();
+  if(h==="sumar") return shop();
+  if(h==="estudiar") return study();
+  if(h==="mapas") return maps();
+  if(h==="prueba") return quiz();
+  if(h==="casos") return moduleView(13);
+  if((m = h.match(/^modulo-(\d+)$/))) return moduleView(+m[1]);
+  if((m = h.match(/^mapa-(\d+)$/))) return mapView(+m[1]);
+  home();
+}
+
+/* ---------- iconos ---------- */
+var IC = {
+  pac:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4H9z"/><path d="M6 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1"/><path d="M9 13l2 2 4-4"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  quiz:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg>',
+  caso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/><path d="M12 14v3"/></svg>'
+};
+var CHEV = '<svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+function goCard(go, ic, t, s, primary){ return '<button class="card-go'+(primary?' primary':'')+'" data-go="'+go+'"><span class="ic">'+IC[ic]+'</span><span><strong>'+t+'</strong><span>'+s+'</span></span>'+CHEV+'</button>'; }
+
+/* ---------- Inicio ---------- */
+var PEARLS = [
+  {t:"Que retire la pata no prueba que sienta dolor: el reflejo no pasa por el cerebro.", m:7},
+  {t:"La médula es más corta que la columna: en la mayoría de los perros, los segmentos L4–S3 están dentro de las vértebras L3–L5.", m:1},
+  {t:"Sin sensibilidad profunda, la derivación es urgente.", m:26},
+  {t:"La radiografía sola no confirma una hernia: no ve la médula ni el disco. Se pide RM o TC.", m:24},
+  {t:"Reflejos aumentados no significan que el paciente esté mejor: falta el freno de la NMS.", m:5},
+  {t:"Palpa la columna al final del examen: si lo haces primero, el animal se tensa y los reflejos pierden valor.", m:16},
+  {t:"Schiff-Sherrington parece cervical, pero no lo es: los torácicos tienen propiocepción y reflejos normales.", m:23}
+];
+function home(){
+  var read = getRead().length, total = MODS.length;
+  var p = PEARLS[new Date().getDate() % PEARLS.length];
+  var best = sget("bn_best");
+  frame("Inicio","inicio",false,
+    '<section class="hello"><p class="eyebrow">La Biblia de la Neurología Veterinaria</p><h2>¿Qué necesitas ahora?</h2></section>'+
+    '<div style="display:grid;gap:8px"><label for="q">Buscar un tema, un signo o un mapa</label><input type="search" id="q" placeholder="Ej.: Schiff, vejiga, hernia cervical…"></div>'+
+    '<div class="results" id="results"></div>'+
+    '<div class="cards">'+
+      goCard("localizar","pin","¿Dónde está la lesión?","Examen guiado: región, qué estudio pedir y qué hacer",true)+
+      goCard("signos","eye","No sé qué tiene","Cuéntame lo que ves y te digo qué cuadros pensar")+
+      goCard("estudiar","book","Estudiar un tema", read+" de "+total+" módulos leídos")+
+      goCard("mapas","map","Ver los mapas", MAPNUMS.length+" mapas de una hoja, con zoom")+
+      goCard("prueba","quiz","Ponerme a prueba", QUIZ.length+" preguntas tipo guardia"+(best?" · tu mejor: "+best+"/"+QUIZ.length:""))+
+      goCard("casos","caso","Casos clínicos","Decide tú antes de ver la resolución")+
+      goCard("sumar","lock","Suma más Biblias a tu consultorio","Con tu descuento por tener la app")+
+    '</div>'+
+    ((PRODS[region()]||{}).pdfs ? '<a class="card-go" href="'+esc(PRODS[region()].pdfs)+'" target="_blank" rel="noopener"><span class="ic">'+IC.book+'</span><span><strong>Mis PDF para descargar</strong><span>La guía completa y los 5 regalos, para imprimir</span></span>'+CHEV+'</a>' : '')+
+    '<div class="progress" aria-label="Avance de lectura"><i style="width:'+Math.round(read/total*100)+'%"></i></div>'+
+    '<button class="pearl" data-go="mapa-'+p.m+'" style="text-align:left;width:100%"><span class="eyebrow">Perla del día</span><p>'+esc(p.t)+'</p><small style="color:var(--muted)">Ver el Mapa '+p.m+' →</small></button>'
+  );
+  var q = document.getElementById("q"), out = document.getElementById("results");
+  q.addEventListener("input", function(){ out.innerHTML = search(q.value); });
+}
+var SIDX = null;
+function buildIndex(){
+  SIDX = [
+    {go:"localizar", kind:"Herramienta", t:"¿Dónde está la lesión? Examen guiado", s:"5 preguntas", x:fold("examen guiado neurolocalizar donde esta la lesion region")},
+    {go:"signos", kind:"Herramienta", t:"No sé qué tiene: cuéntame lo que ves", s:"Cuadros para pensar", x:fold("que tiene sintomas signos diagnostico diferencial patologia")}
+  ];
+  MODS.forEach(function(m){ SIDX.push({go:"modulo-"+m.n, kind:"Módulo "+m.n, t:m.title, s:"Parte "+m.part, x:fold(m.title+" "+strip(m.html))}); });
+  MAPNUMS.forEach(function(n){ var mp = MAPS[n]; SIDX.push({go:"mapa-"+n, kind:"Mapa "+n, t:mp.title, s:"Módulo "+mp.mod, x:fold(mp.title+" "+strip(mp.mirar)+" "+strip(mp.error)), title:fold(mp.title)}); });
+}
+/* Palabras de la consulta → lo que la vete quiere ver aunque no use el término del libro */
+var SYN = [
+  {k:["atropell","auto","choque","choco","accidente","trauma","golpe","caida","cayo","fractura","luxacion","fisura","quebr"], go:["mapa-29","mapa-30","mapa-23","modulo-10"]},
+  {k:["no camina","no se para","no se levanta","paraliz","paralis","paraplej","plejia","paresia","debilidad"], go:["localizar","signos","mapa-14","mapa-19"]},
+  {k:["vejiga","orina","pis","incontinen","sonda","retencion"], go:["mapa-15","mapa-28"]},
+  {k:["gato","gata","felino","pulso femoral"], go:["mapa-41","mapa-20"]},
+  {k:["cojea","cojera","rengu","claudica","traumato","ortoped","ligamento","cruzado","cadera","displasia"], go:["mapa-22","mapa-33","mapa-38"]},
+  {k:["salchicha","dachshund","teckel","bulldog","beagle","pekines","caniche","condrodistrof","hernia"], go:["mapa-32","mapa-33"]},
+  {k:["doberman","gran danes","wobbler","dos motores"], go:["mapa-37"]},
+  {k:["ovejero","pastor aleman","boxer","corgi","bernes","viejo","geriatr","mayor"], go:["mapa-36","mapa-38"]},
+  {k:["cuello","cervical","cabeza baja","grita al mover"], go:["mapa-33","mapa-37","mapa-31"]},
+  {k:["regurgit","vomita","megaesofago","se cansa","ejercicio","miastenia"], go:["mapa-40"]},
+  {k:["fiebre","brucella","decaido","pierde peso","infeccion"], go:["mapa-35","mapa-31"]},
+  {k:["flacid","garrapata","botulismo","sube","ascendente","voz debil"], go:["mapa-39"]},
+  {k:["corticoide","dexametasona","prednisolona","meloxicam","aine","gabapentina","dosis","analgesi","opioide","metadona","tramadol","tratamiento","medicacion"], go:["modulo-9","mapa-27"]},
+  {k:["placa","radiograf","rx","resonancia","tomograf","mielograf","estudio","lcr","imagen"], go:["mapa-24","mapa-25"]},
+  {k:["deriv","urgencia","urgente","especialista"], go:["mapa-26"]},
+  {k:["pronostic","volver a caminar","va a caminar","sensibilidad profunda","dolor profundo","tutor","propietario"], go:["mapa-13","mapa-14"]},
+  {k:["rigid","estirad","schiff"], go:["mapa-23"]},
+  {k:["tiembla","arquead","cifosis","dolor de columna","dolor de espalda","grita al alzar","no quiere saltar","escalera"], go:["mapa-31","mapa-32"]},
+  {k:["reflejo","patelar","rotulian","flexor","retira la pata","pinz"], go:["mapa-7","mapa-8","mapa-11"]},
+  {k:["kine","fisioterap","rehabilit","escara","decubito","cuidados"], go:["mapa-28"]},
+  {k:["convuls","vestibular","horner","nistagmo","cabeza inclinada","ciego","amenaza","par craneal","pares craneales"], go:["mapa-18"]},
+  {k:["arrastra","unas gastadas","dedos","propiocep","se cruza","tambalea","ataxia"], go:["mapa-17","mapa-12","mapa-36"]},
+  {k:["cola","lumbosacr","cola de caballo","lame las patas"], go:["mapa-38"]}
+];
+function search(v){
+  v = fold(v.trim()); if(v.length < 2) return "";
+  if(!SIDX) buildIndex();
+  var byGo = {}; SIDX.forEach(function(it){ byGo[it.go] = it; });
+  var related = [], seen = {};
+  SYN.forEach(function(s){
+    var hit = s.k.some(function(k){ return v.indexOf(k) >= 0 || (v.length >= 4 && k.indexOf(v) === 0); });
+    if(hit) s.go.forEach(function(g){ if(!seen[g] && byGo[g]){ seen[g]=1; related.push(byGo[g]); } });
+  });
+  var words = v.split(/\s+/).map(function(w){ return w.length > 4 && /s$/.test(w) ? w.slice(0,-1) : w; });
+  var hits = SIDX.map(function(it){
+    if(seen[it.go]) return null;
+    var sc = 0; for(var i=0;i<words.length;i++){ if(it.x.indexOf(words[i])<0) return null; if(fold(it.t).indexOf(words[i])>=0) sc+=3; }
+    if(it.kind.indexOf("Mapa")===0) sc+=1; return {it:it, sc:sc};
+  }).filter(Boolean).sort(function(a,b){ return b.sc-a.sc; }).map(function(h){ return h.it; });
+  var all = related.slice(0,6).concat(hits).slice(0,9);
+  if(!all.length) return '<p class="legal">No encontré nada con «'+esc(v)+'». Prueba con lo que ves en el paciente (por ejemplo: no camina, cojea, gato, vejiga) o usa <a href="#signos">«No sé qué tiene»</a>.</p>';
+  return all.map(function(it, i){ return '<button class="res" data-go="'+it.go+'"><span class="chip">'+it.kind+'</span>'+esc(it.t)+'<small>'+(i < related.length ? 'Relacionado con «'+esc(v)+'» · ' : '')+it.s+'</small></button>'; }).join("");
+}
+
+/* ---------- Estudiar ---------- */
+function study(){
+  var read = getRead();
+  var html = '<section><p class="eyebrow">13 módulos · 3 partes</p><h2 style="font-size:1.5rem;margin-top:4px">Estudiar</h2><p class="legal" style="margin-top:6px">Cada módulo tiene la explicación para entenderlo, sus mapas y el error más común.</p></section>';
+  D.parts.forEach(function(p){
+    html += '<h3 class="part-h">Parte '+p.n+' · '+esc(p.title)+'</h3><div class="mod-list">';
+    p.modules.forEach(function(m){
+      var done = read.indexOf(m.n) >= 0;
+      html += '<button class="mod'+(done?' done':'')+'" data-go="modulo-'+m.n+'"><span class="num">'+m.n+'</span><span>'+esc(m.title)+'<small>'+(m.maps.length? m.maps.length+' mapa'+(m.maps.length>1?'s':''): (m.casos? m.casos.length+' casos':''))+(done?' · leído':'')+'</small></span>'+CHEV+'</button>';
+    });
+    html += '</div>';
+  });
+  frame("Estudiar","estudiar",false,html);
+}
+function mapBlock(mp){
+  return '<article class="mapcard"><button class="imgbtn" data-zoom="'+mp.n+'" aria-label="Ampliar el Mapa '+mp.n+'"><img loading="lazy" src="'+IMG(mp.n)+'" alt="Mapa '+mp.n+': '+esc(mp.title)+'"><span class="zoomhint">Tocar para ampliar</span></button>'+
+    '<div class="body"><p class="eyebrow">Mapa '+mp.n+'</p><h3>'+esc(mp.title)+'</h3>'+
+    (mp.mirar?'<p class="kv" style="margin:0"><b>Qué mirar:</b> '+mp.mirar+'</p>':'')+
+    (mp.extra||'')+
+    (mp.error?'<div class="err-box"><b>Error común:</b> '+mp.error+'</div>':'')+
+    '</div></article>';
+}
+function moduleView(n){
+  var m = modByN(n); if(!m) return study();
+  var read = getRead(), done = read.indexOf(n) >= 0;
+  var idx = MODS.indexOf(m), next = MODS[idx+1], prev = MODS[idx-1];
+  var html = '<section><p class="eyebrow">Parte '+m.part+' · Módulo '+m.n+'</p><h2 style="font-size:1.5rem;margin-top:4px">'+esc(m.title)+'</h2></section>';
+  html += '<div class="prose">'+m.html+'</div>';
+  if(m.casos){
+    html += '<h3 class="sec-title">Los casos</h3>';
+    m.casos.forEach(function(c,i){
+      html += '<article class="caso"><p class="eyebrow">Caso '+(i+1)+'</p><h3>'+esc(c.title)+'</h3>'+c.pres+
+        '<p style="font-weight:700">¿Dónde está la lesión y qué haces?</p>'+
+        '<button class="btn btn-soft" data-reso="'+i+'">Ver la resolución</button>'+
+        '<div class="reso" id="reso'+i+'" hidden>'+c.res+'</div></article>';
+    });
+  }
+  if(m.maps.length){
+    html += '<h3 class="sec-title">Los mapas de este módulo</h3>';
+    m.maps.forEach(function(mp){ html += mapBlock(mp); });
+  }
+  html += '<div class="row-btns"><button class="btn '+(done?'btn-line':'btn-main')+'" id="markRead">'+(done?'Leído ✓ (tocar para desmarcar)':'Marcar como leído')+'</button>'+
+    (next?'<button class="btn btn-soft" data-go="modulo-'+next.n+'">Siguiente: Módulo '+next.n+' →</button>':'<button class="btn btn-soft" data-go="prueba">Ponerme a prueba →</button>')+'</div>'+
+    (prev?'<button class="btn btn-line" data-go="modulo-'+prev.n+'">← Módulo '+prev.n+'</button>':'');
+  frame(n===13?"Casos clínicos":"Módulo "+n, "estudiar", true, html);
+  document.getElementById("markRead").addEventListener("click", function(){
+    var r = getRead(), i = r.indexOf(n); if(i>=0) r.splice(i,1); else r.push(n);
+    sset("bn_leidos", JSON.stringify(r)); var y = window.scrollY; moduleView(n); window.scrollTo(0,y);
+  });
+  view.querySelectorAll("[data-reso]").forEach(function(b){ b.addEventListener("click", function(){ var el = document.getElementById("reso"+b.getAttribute("data-reso")); el.hidden = !el.hidden; b.textContent = el.hidden ? "Ver la resolución" : "Ocultar la resolución"; }); });
+}
+
+/* ---------- Mapas ---------- */
+var mapFilter = 0;
+function maps(){
+  var chips = '<div class="filters" role="group" aria-label="Filtrar por parte">'+[0,1,2,3].map(function(p){ return '<button class="fchip" data-f="'+p+'" aria-pressed="'+(mapFilter===p)+'">'+(p?'Parte '+p:'Todos')+'</button>'; }).join("")+'</div>';
+  var grid = '<div class="grid">'+MAPNUMS.filter(function(n){ return !mapFilter || modByN(MAPS[n].mod).part===mapFilter; }).map(function(n){
+    var mp = MAPS[n]; return '<button class="thumb" data-go="mapa-'+n+'"><img loading="lazy" src="'+IMG(n)+'" alt=""><span><em>Mapa '+n+'</em>'+esc(mp.title)+'</span></button>';
+  }).join("")+'</div>';
+  frame("Mapas","mapas",false,'<section><p class="eyebrow">'+MAPNUMS.length+' mapas de una hoja</p><h2 style="font-size:1.5rem;margin-top:4px">Mapas</h2></section>'+chips+grid);
+  view.querySelectorAll("[data-f]").forEach(function(b){ b.addEventListener("click", function(){ mapFilter = +b.getAttribute("data-f"); maps(); }); });
+}
+function mapView(n){
+  var mp = MAPS[n]; if(!mp) return maps();
+  var i = MAPNUMS.indexOf(n), prev = MAPNUMS[i-1], next = MAPNUMS[i+1];
+  frame("Mapa "+n,"mapas",true, mapBlock(mp)+
+    '<button class="btn btn-main btn-block" data-go="modulo-'+mp.mod+'">Leer la explicación (Módulo '+mp.mod+')</button>'+
+    '<div class="row-btns">'+(prev?'<button class="btn btn-line" data-go="mapa-'+prev+'">← Mapa '+prev+'</button>':'')+(next?'<button class="btn btn-line" data-go="mapa-'+next+'">Mapa '+next+' →</button>':'')+'</div>');
+}
+
+/* ---------- Zoom ---------- */
+var zoom = document.getElementById("zoom"), zImg = document.getElementById("zImg"), zArea = document.getElementById("zArea"), zLvl = 1, LV = [1,1.6,2.4,3.2];
+function setZ(l){ zLvl = l; zImg.style.width = (zArea.clientWidth*LV[l]) + "px"; }
+function openZoom(n){ var mp = MAPS[n]; zImg.src = IMG(n); zImg.alt = "Mapa "+n+": "+mp.title; document.getElementById("zTitle").textContent = "Mapa "+n+" · "+mp.title; zoom.hidden = false; document.body.style.overflow="hidden"; setZ(0); zArea.scrollTo(0,0); document.getElementById("zClose").focus(); }
+function closeZoom(){ zoom.hidden = true; document.body.style.overflow=""; }
+document.getElementById("zIn").addEventListener("click", function(){ if(zLvl<LV.length-1){ var cx=(zArea.scrollLeft+zArea.clientWidth/2)/zImg.clientWidth, cy=(zArea.scrollTop+zArea.clientHeight/2)/zImg.clientHeight; setZ(zLvl+1); zArea.scrollLeft = cx*zImg.clientWidth - zArea.clientWidth/2; zArea.scrollTop = cy*zImg.clientHeight - zArea.clientHeight/2; } });
+document.getElementById("zOut").addEventListener("click", function(){ if(zLvl>0) setZ(zLvl-1); });
+document.getElementById("zClose").addEventListener("click", closeZoom);
+zImg.addEventListener("dblclick", function(){ setZ(zLvl ? 0 : 2); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape" && !zoom.hidden) closeZoom(); });
+window.addEventListener("resize", function(){ if(!zoom.hidden) setZ(zLvl); });
+
+/* ---------- Examen guiado ---------- */
+var P = null;
+var LIMB = [
+  {v:"normal", t:"Normales", s:"Reacciones posturales, reflejos y tono normales."},
+  {v:"nms", t:"Signos de NMS", s:"Déficit postural con reflejos normales o aumentados y tono normal o aumentado (rígido)."},
+  {v:"nmi", t:"Signos de NMI", s:"Reflejos disminuidos o ausentes, tono bajo (flácido), atrofia rápida."}
+];
+var GRADES = [
+  {v:1, t:"Solo dolor", s:"Camina bien; le duele la columna."},
+  {v:2, t:"Camina, con debilidad o ataxia", s:"Paresia ambulatoria."},
+  {v:3, t:"No camina, pero mueve los miembros", s:"Paresia no ambulatoria."},
+  {v:4, t:"No mueve los miembros, pero siente el dolor profundo", s:"Plejia con sensibilidad profunda."},
+  {v:5, t:"No mueve los miembros y no siente el dolor profundo", s:"Plejia sin sensibilidad profunda."}
+];
+function patient(){ P = {step:0}; patientStep(); }
+function stepsBar(i, total){ var s=''; for(var k=0;k<total;k++) s+='<i class="'+(k<=i?'on':'')+'"></i>'; return '<div class="steps" aria-label="Paso '+(i+1)+' de '+total+'">'+s+'</div>'; }
+function opts(list, key){ return '<div class="opts">'+list.map(function(o){ return '<button class="opt" data-k="'+key+'" data-v="'+o.v+'"><strong>'+o.t+'</strong>'+(o.s?'<span>'+o.s+'</span>':'')+'</button>'; }).join("")+'</div>'; }
+function patientStep(){
+  var s = P.step, body = '', TOTAL = 5;
+  if(s===0) body = '<p class="eyebrow">Paso 1 de 5 · Mirar</p><h2 class="q-h">¿Llegó por un trauma? (atropello, caída, golpe)</h2>'+opts([{v:"si",t:"Sí, hubo trauma"},{v:"no",t:"No"}],"trauma");
+  if(s===1) body = (P.trauma==="si"?'<div class="panel trauma"><h3>Paciente con trauma</h3><p style="margin:0">Primero el paciente: vía aérea, respiración, circulación y shock. No lo hagas caminar ni le flexiones el cuello o la columna. Evalúa con el animal inmovilizado, moviendo solo los miembros.</p></div>':'')+
+    '<p class="eyebrow">Paso 2 de 5 · Mirar</p><h2 class="q-h">¿Tiene alterado el estado mental o algún par craneal?</h2><div class="tip">Deprimido, estuporoso o en coma, cabeza inclinada, nistagmo, falta de respuesta de amenaza… Si tienes dudas, mira el Mapa 18.</div>'+opts([{v:"si",t:"Sí"},{v:"no",t:"No, está alerta y los pares están bien"}],"mental");
+  if(s===2) body = '<p class="eyebrow">Paso 3 de 5 · Tocar</p><h2 class="q-h">¿Cómo están los miembros torácicos?</h2><div class="tip">Guíate por el reflejo flexor: el bíceps y el tríceps cuestan aun en perros sanos. Si están rígidos y estirados pero con propiocepción y reflejos normales, es Schiff-Sherrington: marca «Normales».</div>'+opts(LIMB,"tor");
+  if(s===3) body = '<p class="eyebrow">Paso 4 de 5 · Tocar</p><h2 class="q-h">¿Cómo están los miembros pélvicos?</h2><div class="tip">Ojo con la trampa: patelar aumentado con flexor disminuido en el mismo miembro es una lesión del ciático (L6–S1). Marca «Signos de NMI».</div>'+opts(LIMB,"pel");
+  if(s===4) body = '<p class="eyebrow">Paso 5 de 5 · Localizar</p><h2 class="q-h">¿Cómo camina?</h2><div class="tip">La sensibilidad profunda se evalúa con pinza sobre la falange. Vale solo la respuesta consciente: gira la cabeza, se queja o intenta morder. Si solo retira la pata, es un reflejo.</div>'+opts(GRADES,"grado");
+  frame("Paciente","paciente", s>0, stepsBar(s,TOTAL)+body+(s>0?'<button class="btn btn-line" id="stepBack">← Paso anterior</button>':''));
+  view.querySelectorAll(".opt").forEach(function(b){ b.addEventListener("click", function(){
+    var k = b.getAttribute("data-k"), v = b.getAttribute("data-v"); P[k] = v;
+    if(k==="mental" && v==="si") return patientResult();
+    if(k==="grado") { P.grado = +v; return patientResult(); }
+    P.step++; patientStep();
+  }); });
+  var sb = document.getElementById("stepBack"); if(sb) sb.addEventListener("click", function(){ P.step--; patientStep(); });
+}
+var REG = {
+  "normal|nms": {r:"T3–L3", d:"Torácicos normales y pélvicos con NMS: la lesión está entre las dos intumescencias.",
+    est:["Radiografía de T3–L3 en dos proyecciones (lateral y ventrodorsal), incluyendo las vértebras vecinas.","Usa el reflejo panicular: donde aparece la respuesta queda 1 a 2 vértebras por detrás de la lesión.","En razas condrodistróficas, las hernias son más frecuentes entre T11 y L2. Para confirmar una hernia: RM o TC."], maps:[19,10,24,32,36]},
+  "nmi|nms": {r:"C6–T2", d:"Torácicos con NMI y pélvicos con NMS: la lesión está en la intumescencia cervicotorácica.",
+    est:["Radiografía de la unión cervicotorácica (C6–T2) en dos proyecciones.","Busca también síndrome de Horner y la falta de panicular en el tronco.","Médula y disco: RM."], maps:[19,9,24,33,37]},
+  "nms|nms": {r:"C1–C5", d:"Los cuatro miembros con NMS: la lesión es cervical craneal.",
+    est:["Radiografía cervical en dos proyecciones, sin forzar la flexión del cuello.","El dolor cervical con déficits es criterio de derivación.","Médula y disco: RM."], maps:[19,33,37,26]},
+  "normal|nmi": {r:"L4–S3", d:"Torácicos normales y pélvicos con NMI: la lesión está en la intumescencia lumbosacra.",
+    est:["Los segmentos L4–S3 están dentro de las vértebras L3–L5 (en la mayoría de los perros): pide la radiografía de esa zona, no solo de L6–L7.","Revisa el reflejo perineal y la vejiga (Mapa 15).","Si hay dolor lumbosacro, piensa en cola de caballo (Mapa 38)."], maps:[1,8,15,38,24]},
+  "nmi|nmi": {r:"Neuromuscular difuso", d:"Los cuatro miembros con NMI: piensa en nervio, unión neuromuscular o músculo.",
+    est:["Laboratorio: CK (enfermedad muscular) y anticuerpos contra el receptor de acetilcolina (miastenia gravis).","Si es agudo, flácido y ascendente: polirradiculoneuritis, botulismo, miastenia aguda o garrapatas (Módulo 12)."], maps:[39,40,42]}
+};
+function patientResult(){
+  var html = '', key = P.tor+"|"+P.pel;
+  if(P.trauma==="si") html += '<div class="panel trauma"><h3>Paciente con trauma</h3><p style="margin:0">Inmovilízalo sobre una superficie rígida y controla el dolor antes de cualquier estudio. Radiografía sin rotar al paciente.</p></div>';
+  if(P.mental==="si"){
+    html += '<div class="result-hero"><p>Dónde está la lesión</p><div class="big">Encéfalo</div><p>Estado mental o pares craneales alterados: no localices en la médula.</p></div>'+
+      '<div class="panel"><h3>Qué hacer ahora</h3><ul><li>Completa el examen de pares craneales (Mapa 18).</li><li>Esta guía se centra en la médula. Para vestibular, convulsiones y Horner, mira el regalo «Más allá de la médula».</li></ul></div>'+
+      linksPanel([18,16,21]);
+  } else if(key==="normal|normal"){
+    html += '<div class="result-hero"><p>Resultado</p><div class="big">Sin déficits neurológicos</div><p>Reacciones posturales y reflejos normales en los cuatro miembros.</p></div>'+
+      '<div class="panel"><h3>Qué pensar</h3><ul><li>Si cojea con dolor al manipular huesos o articulaciones, piensa en un problema ortopédico (Mapa 22).</li><li>Ojo con el «signo de la raíz»: una hernia que comprime una raíz (C6 o L7) da cojera con dolor que parece ortopédica.</li><li>Si solo tiene dolor de columna, mira el Mapa 31.</li></ul></div>'+linksPanel([22,31,43]);
+  } else if(REG[key]){
+    var R = REG[key], g = P.grado;
+    html += '<div class="result-hero"><p>Dónde está la lesión</p><div class="big">'+R.r+'</div><p>'+R.d+'</p></div>';
+    if(g===5) html += '<div class="panel urgent"><h3>Urgente: no siente el dolor profundo (grado 5)</h3><p style="margin:0">Estabiliza, controla el dolor, cuida la vejiga y deriva ya para imagen y eventual cirugía. En la hernia toracolumbar, cuanto antes se opera, mejor.</p></div>';
+    html += '<div class="panel"><h3>Qué estudio pedir</h3><ul>'+R.est.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>';
+    html += '<div class="panel"><h3>Qué hacer (grado '+g+')</h3><ul>'+treat(g)+'</ul></div>';
+    html += '<div class="panel"><h3>Para pensar el diagnóstico</h3><ul><li>¿Empezó de golpe o de a poco? ¿Le duele? ¿Es simétrico? Con esas tres respuestas, busca tu cuadro en el Mapa 43.</li><li>Diferenciales de esta región: Mapa 42.</li></ul></div>';
+    html += linksPanel(R.maps.concat([14,27,26]));
+  } else {
+    html += '<div class="result-hero"><p>Resultado</p><div class="big">No encaja en una sola región</div><p>Esta combinación no coincide con ninguna fila de la tabla.</p></div>'+
+      '<div class="panel"><h3>Qué revisar</h3><ul><li>Repite los reflejos con el animal tranquilo y acostado de lado: un animal tenso frena sus propios reflejos.</li><li>Revisa la trampa del ciático (patelar aumentado con flexor disminuido).</li><li>Puede tratarse de una lesión multifocal o de un nervio periférico: considera derivar.</li></ul></div>'+linksPanel([11,19,21,26]);
+  }
+  html += '<div class="row-btns"><button class="btn btn-main" id="again">Examinar otro paciente</button><button class="btn btn-line" data-go="modulo-7">Ver la tabla completa</button></div>'+
+    '<p class="legal">Orientación para la consulta. Complementa el juicio clínico, no lo reemplaza.</p>';
+  frame("Resultado","paciente",true, stepsBar(4,5)+html);
+  document.getElementById("again").addEventListener("click", patient);
+}
+function treat(g){
+  if(g<=2) return '<li>Tratamiento médico: reposo estricto de al menos 4 semanas (jaula o espacio reducido, salidas cortas con correa).</li><li>Analgesia multimodal: AINE si no hay contraindicación, gabapentinoides para el dolor neuropático.</li><li>Corticoides no de rutina. Nunca corticoide con AINE.</li><li>Reevalúa en cada control: si empeora, cambia la conducta.</li>';
+  return '<li>Estabiliza y controla el dolor.</li><li>Vacía la vejiga varias veces por día (Mapa 15).</li><li>Deriva para imagen y eventual cirugía'+(g===5?', con urgencia':'')+'.</li><li>Cama acolchada, cambio de decúbito cada 4 horas y sensibilidad profunda todos los días (Mapa 28).</li>';
+}
+function linksPanel(ns){
+  var seen = {}, list = ns.filter(function(n){ if(seen[n]||!MAPS[n]) return false; seen[n]=1; return true; });
+  return '<div class="panel"><h3>Mapas para este paciente</h3><div class="links">'+list.map(function(n){ return '<button data-go="mapa-'+n+'">Mapa '+n+' · '+esc(MAPS[n].title)+'</button>'; }).join("")+'</div></div>';
+}
+
+/* ---------- Paciente: elegir herramienta ---------- */
+function patientHub(){
+  frame("Paciente","paciente",false,
+    '<section><p class="eyebrow">Con el paciente en la camilla</p><h2 style="font-size:1.5rem;margin-top:4px">¿Qué necesitas saber?</h2></section>'+
+    '<div class="cards">'+
+      goCard("localizar","pin","¿Dónde está la lesión?","Torácicos, pélvicos y marcha → región, estudio y conducta",true)+
+      goCard("signos","eye","No sé qué tiene","Cuéntame cómo empezó, si le duele y qué ves: te digo qué cuadros pensar")+
+    '</div>'+
+    '<p class="legal">Lo ideal es hacer las dos: primero ubicar la lesión, después pensar la causa.</p>');
+}
+
+/* ---------- No sé qué tiene: cuéntame lo que ves ---------- */
+var SG = null;
+var EXTRA = [
+  {v:"asim", t:"Un lado está mucho peor que el otro"},
+  {v:"flacida", t:"Debilidad flácida que empezó atrás y sube a los cuatro miembros"},
+  {v:"regurg", t:"Regurgita"},
+  {v:"fiebre", t:"Fiebre, pérdida de peso o decaimiento"},
+  {v:"cuello", t:"Cabeza baja, dolor de cuello o cojea de un torácico"},
+  {v:"lumbo", t:"Dolor lumbosacro, cola caída, le cuesta levantarse o saltar"},
+  {v:"arrastra", t:"Arrastra los dedos de atrás (uñas gastadas en el dorso)"},
+  {v:"dosmot", t:"Marcha «de dos motores»: pasos largos atrás y cortos adelante"}
+];
+function sgSteps(){ return ["especie", SG.especie==="gato"?"tea":null, "trauma", "inicio", "dolor", "extra", SG.especie==="perro"?"perfil":null].filter(Boolean); }
+function signs(){ SG = {i:0, extra:[]}; signsStep(); }
+function signsStep(){
+  var steps = sgSteps(), id = steps[SG.i], n = steps.length, body = '';
+  var head = function(t){ return '<p class="eyebrow">Paso '+(SG.i+1)+' de '+n+'</p><h2 class="q-h">'+t+'</h2>'; };
+  if(id==="especie") body = head("¿Qué paciente es?")+opts([{v:"perro",t:"Perro"},{v:"gato",t:"Gato"}],"especie");
+  if(id==="tea") body = head("¿Tiene los pélvicos fríos, sin pulso femoral o las almohadillas pálidas?")+'<div class="tip">En un gato que no camina de atrás, palpa siempre el pulso femoral antes de pensar en la columna.</div>'+opts([{v:"si",t:"Sí"},{v:"no",t:"No, tiene pulso y los miembros tibios"},{v:"nose",t:"Todavía no lo revisé"}],"tea");
+  if(id==="trauma") body = head("¿Llegó por un trauma?")+opts([{v:"si",t:"Sí (atropello, caída, golpe)"},{v:"no",t:"No"}],"trauma");
+  if(id==="inicio") body = head("¿Cómo empezó?")+'<div class="tip">El inicio orienta más que cualquier estudio.</div>'+opts([
+    {v:"peragudo",t:"De golpe",s:"En minutos u horas. A veces jugando o durante el ejercicio."},
+    {v:"agudo",t:"En pocos días"},
+    {v:"cronico",t:"De a poco",s:"Semanas o meses, y cada vez peor."},
+    {v:"ejercicio",t:"Aparece con el ejercicio y mejora con el reposo"}],"inicio");
+  if(id==="dolor") body = head("¿Le duele la columna o el cuello?")+'<div class="tip">Palpa la columna de caudal a craneal, al final del examen.</div>'+opts([{v:"mucho",t:"Sí, mucho"},{v:"poco",t:"Un poco"},{v:"no",t:"No le duele"}],"dolor");
+  if(id==="extra") body = head("¿Qué más ves?")+'<p class="legal">Marca todo lo que veas. Si no ves ninguno, sigue igual.</p><div class="checks">'+EXTRA.map(function(o){ var on = SG.extra.indexOf(o.v)>=0; return '<button class="check" data-x="'+o.v+'" aria-pressed="'+on+'"><i>'+(on?'✓':'')+'</i><span>'+o.t+'</span></button>'; }).join("")+'</div><button class="btn btn-main btn-block" id="sgNext">Continuar</button>';
+  if(id==="perfil") body = head("¿Cómo es el perro?")+opts([
+    {v:"condro",t:"Salchicha, bulldog francés, beagle, pekinés o caniche"},
+    {v:"mayor",t:"Grande y de más de 8 años",s:"Ovejero alemán, bóxer, corgi, bernés…"},
+    {v:"wob",t:"Dobermann o gran danés"},
+    {v:"trabajo",t:"Grande, de trabajo"},
+    {v:"joven",t:"Joven"},
+    {v:"otro",t:"Otro o no sé"}],"perfil");
+  frame("Qué puede tener","paciente",true, stepsBar(SG.i,n)+body+(SG.i>0?'<button class="btn btn-line" id="sgBack">← Paso anterior</button>':''));
+  view.querySelectorAll(".opt").forEach(function(b){ b.addEventListener("click", function(){
+    var k = b.getAttribute("data-k"), v = b.getAttribute("data-v"); SG[k] = v;
+    if(k==="tea" && v==="si") return signsResult("tea");
+    if(k==="trauma" && v==="si") return signsResult("trauma");
+    if(SG.i+1 >= sgSteps().length) return signsResult();
+    SG.i++; signsStep();
+  }); });
+  view.querySelectorAll(".check").forEach(function(b){ b.addEventListener("click", function(){
+    var x = b.getAttribute("data-x"), i = SG.extra.indexOf(x); if(i>=0) SG.extra.splice(i,1); else SG.extra.push(x);
+    var on = i<0; b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = on ? "✓" : "";
+  }); });
+  var nx = document.getElementById("sgNext"); if(nx) nx.addEventListener("click", function(){ if(SG.i+1 >= sgSteps().length) return signsResult(); SG.i++; signsStep(); });
+  var bk = document.getElementById("sgBack"); if(bk) bk.addEventListener("click", function(){ SG.i--; signsStep(); });
+}
+/* Reglas sacadas del Módulo 11 y de la tabla del Módulo 12 (fuente: el PDF) */
+var DX = [
+  {name:"Hernia de disco toracolumbar tipo I", map:32, pedir:"RM o TC. La placa solo descarta otras causas.", hacer:"Grados 1–2: tratamiento médico. Grados 3–5: cirugía. Sin sensibilidad profunda, urgencia.",
+   f:function(S,a){ a(S.inicio==="agudo",3,"Empezó en pocos días"); a(S.inicio==="peragudo",1,"Empezó de golpe"); a(S.dolor==="mucho",2,"Le duele mucho"); a(S.dolor==="poco",1,"Le duele"); a(S.perfil==="condro",3,"Raza condrodistrófica"); a(S.has("asim"),-1); a(S.has("cuello"),-2); a(S.dolor==="no",-2); }},
+  {name:"Hernia de disco cervical", map:33, pedir:"Primero localiza; para médula y disco, la RM (Módulo 8).", hacer:"Analgesia y reposo si solo hay dolor. Si el dolor no cede, recidiva o hay déficits: cirugía.",
+   f:function(S,a){ a(S.has("cuello"),5,"Cabeza baja, dolor de cuello o cojera de un torácico (signo de la raíz)"); a(S.dolor==="mucho",2,"Le duele mucho"); a(S.dolor==="poco",1,"Le duele"); a(S.perfil==="condro",1,"Raza condrodistrófica"); a(S.inicio==="agudo",1,"Empezó en pocos días"); }},
+  {name:"Embolismo fibrocartilaginoso", map:34, pedir:"RM: es la que lo muestra y descarta la hernia.", hacer:"Sin tratamiento específico: soporte y fisioterapia. La mayoría (≈80 %) recupera la función; la mejoría suele empezar en 1 a 2 semanas.",
+   f:function(S,a){ a(S.inicio==="peragudo",4,"Empezó de golpe"); a(S.dolor==="no",2,"No le duele (el dolor pasa rápido)"); a(S.dolor==="poco",1,"Le duele poco"); a(S.dolor==="mucho",-2); a(S.has("asim"),3,"Es asimétrico"); a(/mayor|wob|trabajo/.test(S.perfil||""),1,"Perro mediano o grande"); a(S.perfil==="condro",-1); }, nota:"Suma a favor si los signos no progresaron después de 24 h."},
+  {name:"Discoespondilitis", map:35, pedir:"Placa (lisis de las placas terminales; puede tardar 2 a 4 semanas en verse), hemocultivo, urocultivo y serología de Brucella canis (es zoonosis).", hacer:"Antibiótico según cultivo, prolongado, y analgesia.",
+   f:function(S,a){ a(S.has("fiebre"),4,"Fiebre, pérdida de peso o decaimiento"); a(S.dolor==="mucho",2,"Le duele mucho"); a(S.dolor==="poco",1,"Le duele"); a(/mayor|wob|trabajo/.test(S.perfil||""),1,"Perro grande"); }},
+  {name:"Mielopatía degenerativa", map:36, pedir:"Es por exclusión: RM sin compresión que lo explique + test de SOD1 (positivo no confirma).", hacer:"No hay tratamiento que la frene: fisioterapia y ejercicio controlado.",
+   f:function(S,a){ a(S.inicio==="cronico",3,"Empezó de a poco y empeora"); a(S.dolor==="no",3,"No le duele"); a(S.dolor==="mucho",-3); a(S.has("arrastra"),2,"Arrastra los dedos de atrás"); a(S.perfil==="mayor",3,"Perro grande de más de 8 años"); }},
+  {name:"Hernia de disco tipo II (protrusión)", map:32, pedir:"RM: la separa de la mielopatía degenerativa y de un tumor.", hacer:"Se confunde con la mielopatía degenerativa: no decidas sin imagen.",
+   f:function(S,a){ a(S.inicio==="cronico",3,"Empezó de a poco y empeora"); a(S.perfil==="mayor",2,"Perro grande y mayor"); a(S.perfil==="trabajo",1,"Perro grande"); a(S.dolor!=="mucho",1,"Poco o nada de dolor"); }},
+  {name:"Espondilomielopatía cervical (Wobbler)", map:37, pedir:"RM (permite ver la compresión en posiciones dinámicas).", hacer:"Médico (reposo, pechera en vez de collar, analgesia) o quirúrgico según el caso.",
+   f:function(S,a){ a(S.has("dosmot"),5,"Marcha de dos motores"); a(S.perfil==="wob",4,"Dobermann o gran danés"); a(S.inicio==="cronico",2,"Crónico y progresivo"); a(S.has("cuello"),1,"Signos cervicales"); }},
+  {name:"Estenosis lumbosacra (cola de caballo)", map:38, pedir:"RM o TC.", hacer:"Reposo, AINE y control de peso. Si el dolor persiste o hay déficits: cirugía.",
+   f:function(S,a){ a(S.has("lumbo"),5,"Dolor lumbosacro, cola caída o le cuesta levantarse"); a(S.perfil==="trabajo",2,"Perro grande, de trabajo"); a(S.perfil==="mayor",1,"Perro grande"); a(S.inicio==="cronico",1,"Crónico"); a(S.dolor!=="no",1,"Tiene dolor"); }},
+  {name:"Polirradiculoneuritis (y otras parálisis flácidas agudas)", map:39, pedir:"Piensa también en botulismo (con pares craneales), miastenia aguda y garrapatas.", hacer:"Soporte intensivo y vigila la respiración: puede necesitar ventilación.",
+   f:function(S,a){ a(S.has("flacida"),6,"Debilidad flácida que sube"); a(S.inicio==="agudo",2,"Empezó en pocos días"); a(S.inicio==="peragudo",1); }},
+  {name:"Miastenia gravis", map:40, pedir:"Anticuerpos contra el receptor de acetilcolina y radiografía de tórax (megaesófago, timoma).", hacer:"Piridostigmina y alimentación en posición vertical. El mayor riesgo es la neumonía por aspiración.",
+   f:function(S,a){ a(S.inicio==="ejercicio",6,"Empeora con el ejercicio y mejora con el reposo"); a(S.has("regurg"),4,"Regurgita (megaesófago)"); }},
+  {name:"Meningitis-arteritis que responde a esteroides", map:31, pedir:"Dolor que no cede, fiebre o pérdida de peso: pide imagen y laboratorio.", hacer:"Es una causa de dolor de columna en perros jóvenes: mira el Mapa 31.",
+   f:function(S,a){ var ok = S.has("fiebre") && (S.has("cuello") || S.dolor!=="no"); a(ok,2,"Fiebre con dolor"); a(ok && S.has("cuello"),2,"Dolor cervical"); a(ok && S.perfil==="joven",2,"Perro joven"); }},
+  {name:"Tumores", map:42, pedir:"RM (muestra los tumores).", hacer:"Se piensan sobre todo en animales mayores con un cuadro crónico y progresivo.",
+   f:function(S,a){ a(S.inicio==="cronico",2,"Crónico y progresivo"); a(S.inicio==="cronico" && S.dolor!=="no",1,"Con dolor"); a(S.perfil==="mayor",1,"Animal mayor"); }}
+];
+function signsResult(special){
+  var html = '';
+  if(special==="tea"){
+    html = '<div class="result-hero"><p>Piensa primero en</p><div class="big">Tromboembolismo aórtico</div><p>Pélvicos fríos, sin pulso o pálidos: no es un caso de columna.</p></div>'+
+      '<div class="panel urgent"><h3>Es una urgencia</h3><ul><li>Analgesia potente y oxígeno.</li><li>Evaluación cardiológica (casi siempre hay una miocardiopatía hipertrófica de base) y tratamiento antitrombótico.</li></ul></div>'+linksPanel([41,20]);
+  } else if(special==="trauma"){
+    html = '<div class="result-hero"><p>Paciente con trauma</p><div class="big">Primero el paciente</div><p>Hasta el 83 % de los traumas vertebrales tiene otras lesiones al mismo tiempo.</p></div>'+
+      '<div class="panel trauma"><h3>Protocolo de llegada</h3><ol style="margin:0;padding-left:1.3em;display:grid;gap:4px"><li>Estabiliza: vía aérea, respiración, circulación, shock y hemorragias.</li><li>Inmoviliza sobre una superficie rígida. No lo hagas caminar ni flexiones cuello o columna.</li><li>Analgesia con un opioide.</li><li>Examen sin mover la columna: estado mental, postura (¿Schiff-Sherrington?), reflejos, panicular, perineal y sensibilidad profunda.</li><li>Imagen sin rotar al paciente. Si hay déficits y la placa es normal, pide TC.</li></ol></div>'+
+      '<div class="panel"><h3>¿Estable o inestable?</h3><p style="margin:0">Dos o más compartimentos dañados = inestable, casi siempre quirúrgica. Mientras no lo sepas, trátala como inestable.</p></div>'+
+      '<button class="btn btn-main btn-block" data-go="localizar">Ubicar la lesión (sin hacerlo caminar)</button>'+linksPanel([29,30,23]);
+  } else {
+    var S = {inicio:SG.inicio, dolor:SG.dolor, perfil:SG.perfil, has:function(x){ return SG.extra.indexOf(x)>=0; }};
+    var ranked = DX.map(function(d){ var sc = 0, why = []; d.f(S, function(c,p,r){ if(c){ sc += p; if(p>0 && r) why.push(r); } }); return {d:d, sc:sc, why:why}; })
+      .filter(function(x){ return x.sc >= 3; }).sort(function(a,b){ return b.sc-a.sc; }).slice(0,3);
+    if(SG.tea==="nose") html += '<div class="panel urgent"><h3>Antes que nada: palpa el pulso femoral</h3><p style="margin:0">Un gato sin pulso, con miembros fríos y mucho dolor es un tromboembolismo aórtico, no columna (Mapa 41).</p></div>';
+    if(!ranked.length){
+      html += '<div class="result-hero"><p>Resultado</p><div class="big">Sin un cuadro claro</div><p>Con estos datos no aparece una causa que se destaque.</p></div>'+
+        '<div class="panel"><h3>Qué hacer</h3><ul><li>Ubica la lesión con el examen guiado: la región achica mucho la lista.</li><li>Repasa la tabla «agudo o crónico · con dolor o sin dolor» (Mapa 43).</li></ul></div>';
+    } else {
+      var top = ranked[0].sc;
+      html += '<section><p class="eyebrow">Con lo que me contaste</p><h2 style="font-size:1.4rem;margin-top:4px">Cuadros para pensar</h2></section>';
+      ranked.forEach(function(x,i){
+        html += '<article class="dx"><span class="rank">'+(i===0?'El más probable':'También pensar en')+'</span><h3>'+esc(x.d.name)+'</h3>'+
+          '<div class="meter" aria-hidden="true"><i style="width:'+Math.round(x.sc/top*100)+'%"></i></div>'+
+          '<div><span class="why">Por qué:</span><ul>'+x.why.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join("")+'</ul></div>'+
+          (x.d.nota?'<p class="legal" style="margin:0">'+esc(x.d.nota)+'</p>':'')+
+          '<p style="margin:0"><b>Qué pedir:</b> '+esc(x.d.pedir)+'</p><p style="margin:0"><b>Qué hacer:</b> '+esc(x.d.hacer)+'</p>'+
+          '<button class="btn btn-soft" data-go="mapa-'+x.d.map+'">Ver el Mapa '+x.d.map+'</button></article>';
+      });
+    }
+    html += '<button class="btn btn-main btn-block" data-go="localizar">Ubicar la lesión con el examen guiado</button>'+
+      '<div class="panel"><h3>No te olvides</h3><ul><li>No pienses solo en hernia ante cualquier paciente que no camina.</li><li>Sin sensibilidad profunda, la derivación es urgente.</li></ul></div>';
+  }
+  html += '<div class="row-btns"><button class="btn btn-line" id="sgAgain">Empezar de nuevo</button></div><p class="legal">Orientación para pensar el caso. Complementa el juicio clínico, no lo reemplaza.</p>';
+  frame("Qué puede tener","paciente",true,html);
+  document.getElementById("sgAgain").addEventListener("click", signs);
+}
+
+/* ---------- Sumar a tu consultorio ---------- */
+function shop(){
+  var cfg = PRODS[region()] || {productos:[]};
+  if(cfg.v2) return shopV2(cfg);
+  var html = '<section><p class="eyebrow">Para tu consultorio o tu clínica</p><h2 style="font-size:1.5rem;margin-top:4px">Desbloquea más Biblias</h2><p class="legal" style="margin-top:6px">Cada Biblia se compra por separado y llega a tu correo en PDF. Como ya tienes la app, tienes un precio especial.</p></section>';
+  if(cfg.cupon) html += '<div class="coupon"><span class="eyebrow">Tu código de descuento</span><span class="code" id="cpn">'+esc(cfg.cupon)+'</span><p class="legal" style="margin:0">'+esc(cfg.cupon_texto||"Pégalo en el pago, en «código de descuento».")+'</p><button class="btn btn-soft" id="cpBtn">Copiar el código</button></div>';
+  cfg.productos.forEach(function(p){
+    var has = !!p.link;
+    html += '<article class="prod"><div class="cover'+(p.img?' has-img':'')+'">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'<span>'+esc(p.tapa||p.nombre)+'</span><span style="opacity:.75">'+IC.lock.replace('<svg ','<svg width="22" height="22" ')+'</span>')+'</div>'+
+      '<div><span class="chip">PDF · se compra aparte</span><h3 style="margin-top:6px">'+esc(p.nombre)+'</h3><p>'+esc(p.logro)+'</p>'+(p.precio?'<div class="price">'+esc(p.precio)+'</div>':'')+
+      '<a class="btn btn-main" '+(has?'href="'+esc(p.link)+'" target="_blank" rel="noopener"':'aria-disabled="true"')+'>'+(has?'Desbloquear':'Muy pronto')+'</a>'+
+      (has?'<p style="font-size:.8rem;margin-top:6px">Te lleva a una página de pago aparte. Llega a tu correo en PDF.</p>':'')+'</div></article>';
+  });
+  frame("Sumar","sumar",false,html);
+  var b = document.getElementById("cpBtn");
+  if(b) b.addEventListener("click", function(){
+    var t = cfg.cupon, done = function(){ b.textContent = "Copiado ✓"; };
+    var sel = function(){ var r = document.createRange(); r.selectNodeContents(document.getElementById("cpn")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Código seleccionado: cópialo"; };
+    try{ navigator.clipboard.writeText(t).then(done, sel); }catch(e){ sel(); }
+  });
+}
+
+var shopTimer = null;
+function shopV2(cfg){
+  var fin = cfg.oferta_hasta ? new Date(cfg.oferta_hasta).getTime() : 0, vigente = !fin || Date.now() < fin;
+  var html = '<section><p class="eyebrow">Solo para clientes de la App</p><h2 style="font-size:1.5rem;margin-top:4px">Desbloquea más Biblias</h2><p class="legal" style="margin-top:6px">Ya tienes la Biblia de la Neurología. Suma las que te faltan para tu consultorio: cada una llega a tu correo en PDF.</p></section>';
+  if(fin && vigente) html += '<div class="deal" role="timer"><b>🔥 Tu precio de cliente termina en</b><div class="clock" id="clk"></div><p>'+esc(cfg.oferta_texto||"")+'</p></div>';
+  else if(cfg.oferta_titulo) html += '<div class="deal"><b>'+esc(cfg.oferta_titulo)+'</b><p>'+esc(cfg.oferta_texto||"")+'</p></div>';
+  cfg.productos.forEach(function(p){
+    var has = !!p.link && vigente;
+    html += '<article class="offer'+(p.destacado?' hot':'')+'"><div class="pic"><img src="'+esc(p.img)+'" alt="'+esc(p.nombre)+'" loading="lazy">'+
+      (vigente && p.rib?'<span class="rib">'+esc(p.rib)+'</span>':'')+(p.destacado?'<span class="tag">'+esc(p.destacado)+'</span>':'')+'</div>'+
+      '<div class="in"><span class="chip" style="justify-self:start">PDF · se compra aparte</span><h3>'+esc(p.nombre)+'</h3><p class="logro">'+esc(p.logro)+'</p>'+
+      (p.ahora && vigente?'<div class="pr"><span class="now">'+esc(p.ahora)+'</span>'+(p.antes?'<span class="was">'+esc(p.antes)+'</span>':'')+'</div>'+(p.ahorro?'<div class="save">'+esc(p.ahorro)+'</div>':''):'')+
+      '<a class="btn btn-main" '+(has?'href="'+esc(p.link)+'" target="_blank" rel="noopener"':'aria-disabled="true"')+'>'+(has?'Ver mi precio de cliente →':(p.link?'Oferta terminada':'Muy pronto'))+'</a>'+
+      (has?'<p class="fine">Te muestra tu precio de cliente en una página de pago aparte · Llega a tu correo en PDF</p>':'')+'</div></article>';
+  });
+  frame("Sumar","sumar",false,html);
+  if(shopTimer) clearInterval(shopTimer);
+  var el = document.getElementById("clk");
+  if(el){
+    var tick = function(){ var s = Math.max(0, Math.floor((fin-Date.now())/1000)); if(!s){ clearInterval(shopTimer); return shop(); }
+      var d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), x=s%60;
+      el.innerHTML = [[d,"días"],[h,"horas"],[m,"min"],[x,"seg"]].map(function(a){ return '<span>'+(a[0]<10?"0":"")+a[0]+'<small>'+a[1]+'</small></span>'; }).join(""); };
+    tick(); shopTimer = setInterval(function(){ if(location.hash!=="#sumar"){ clearInterval(shopTimer); return; } tick(); }, 1000);
+  }
+}
+
+/* ---------- Preguntas ---------- */
+var QUIZ = [
+  {q:"Le pinzas un dedo del pélvico y retira la pata. ¿Eso prueba que siente dolor?", o:["Sí, si la retira rápido","No: retirar la pata es un reflejo y no pasa por el cerebro","Sí, si retira las dos patas"], a:1, e:"La respuesta que vale es consciente: gira la cabeza, se queja o intenta morder. Si solo retira la pata, es el reflejo flexor.", m:7},
+  {q:"Perro mediano con signos de L4–S3. ¿En qué vértebras buscas la lesión en la placa?", o:["L6–L7","L3–L5","T11–T13"], a:1, e:"La médula es más corta que la columna: en la mayoría de los perros, los segmentos L4–S3 están dentro de las vértebras L3–L5. Es una regla aproximada: varía con el tamaño.", m:1},
+  {q:"Torácicos normales. Pélvicos con déficit propioceptivo y reflejos aumentados. ¿Dónde está la lesión?", o:["C6–T2","T3–L3","L4–S3"], a:1, e:"Torácicos normales + pélvicos con NMS = T3–L3, entre las dos intumescencias.", m:19},
+  {q:"Torácicos flácidos con reflejos disminuidos. Pélvicos con NMS. ¿Qué región?", o:["C1–C5","C6–T2","Neuromuscular difuso"], a:1, e:"Los torácicos muestran NMI porque la lesión está en su intumescencia (C6–T2); los pélvicos, que quedan por detrás, muestran NMS.", m:19},
+  {q:"Cuando algo comprime la médula, ¿qué función se pierde última?", o:["La propiocepción","El movimiento voluntario","La sensibilidad profunda"], a:2, e:"Orden: propiocepción → movimiento voluntario → sensibilidad superficial → profunda. Por eso la sensibilidad profunda es el dato que más pesa en el pronóstico.", m:3},
+  {q:"Perro atropellado: torácicos rígidos y estirados hacia adelante, con propiocepción y reflejos normales. Pélvicos paralizados. ¿Qué es?", o:["Una lesión cervical C1–C5","Schiff-Sherrington: lesión aguda y grave T3–L3","Una lesión del plexo braquial"], a:1, e:"No es cervical. Indica una lesión grave, pero por sí sola no define el pronóstico: manda la sensibilidad profunda.", m:23},
+  {q:"La placa muestra un espacio intervertebral disminuido. ¿Confirma una hernia?", o:["Sí","No: la sugiere, pero la placa no ve la médula ni el disco","Solo si es condrodistrófico"], a:1, e:"Para confirmar una hernia se pide RM o TC.", m:24},
+  {q:"¿Cuándo se puede combinar un corticoide con un AINE?", o:["Nunca","Solo el primer día","Solo si el dolor es muy intenso"], a:0, e:"Nunca corticoide con AINE, ni dos AINE entre sí. Y el consenso ACVIM no recomienda corticoides de rutina en la hernia toracolumbar aguda.", m:27},
+  {q:"¿En qué momento del examen palpas la columna?", o:["Al principio","En el medio","Al final"], a:2, e:"Si la palpas primero, el dolor hace que el animal se tense y altera los reflejos.", m:16},
+  {q:"En el mismo pélvico: patelar aumentado y flexor disminuido. ¿Dónde piensas?", o:["T3–L3","L6–S1 (pseudohiperreflexia)","C1–C5"], a:1, e:"Faltan los flexores que frenan la patada: el patelar parece exagerado, pero la lesión está en el ciático.", m:11},
+  {q:"Vejiga llena y firme, difícil de vaciar. Reflejo perineal y tono anal normales. ¿Qué vejiga es?", o:["De NMS","De NMI","Normal"], a:0, e:"En la vejiga de NMS el esfínter queda cerrado con fuerza: no fuerces la expresión manual, prefiere la sonda.", m:15},
+  {q:"Gata que de repente no camina de atrás, grita y no deja que la toquen. ¿Qué revisas primero?", o:["El patelar","El pulso femoral y la temperatura de los miembros","La columna lumbar"], a:1, e:"Pélvicos fríos, almohadillas pálidas y sin pulso femoral: tromboembolismo aórtico. No es columna.", m:41},
+  {q:"Hernia toracolumbar grado 2 con tratamiento médico. ¿Cuánto reposo estricto?", o:["Una semana","Al menos 4 semanas","Hasta que deje de doler"], a:1, e:"Es la recomendación del consenso ACVIM: jaula o espacio reducido y salidas cortas con correa.", m:27},
+  {q:"El bíceps y el tríceps no responden. ¿Qué significa?", o:["NMI de los torácicos","Una lesión C6–T2","Por sí solo, nada: cuestan aun en perros sanos"], a:2, e:"Guíate por el reflejo flexor del torácico y por el extensor carporradial como apoyo.", m:9},
+  {q:"Labrador que gritó jugando. Déficits asimétricos que no progresan después de 24 h y ya no le duele. ¿Qué sospechas?", o:["Hernia de disco tipo I","Embolismo fibrocartilaginoso","Mielopatía degenerativa"], a:1, e:"Peragudo, no progresa, sin dolor y asimétrico. Se confirma con RM; la mayoría se recupera con soporte y fisioterapia.", m:34}
+];
+var Q = null;
+function shuffle(a){ a = a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function quiz(){ Q = {order:shuffle(QUIZ.map(function(_,i){return i;})), i:0, ok:0}; quizStep(); }
+function quizStep(){
+  if(Q.i >= Q.order.length) return quizEnd();
+  var it = QUIZ[Q.order[Q.i]];
+  frame("Ponerme a prueba","inicio",true,
+    '<div class="quiz-card"><div class="qmeta"><span>Pregunta '+(Q.i+1)+' de '+Q.order.length+'</span><span>Aciertos: '+Q.ok+'</span></div>'+
+    '<h2 class="q-h">'+esc(it.q)+'</h2>'+
+    '<div class="opts">'+it.o.map(function(t,k){ return '<button class="ans" data-a="'+k+'"><b>'+"ABC"[k]+'</b><span>'+esc(t)+'</span></button>'; }).join("")+'</div>'+
+    '<div id="exp"></div></div>');
+  view.querySelectorAll(".ans").forEach(function(b){ b.addEventListener("click", function(){
+    var k = +b.getAttribute("data-a"), right = k===it.a; if(right) Q.ok++;
+    view.querySelectorAll(".ans").forEach(function(x){ x.disabled = true; var kk=+x.getAttribute("data-a"); if(kk===it.a) x.classList.add("ok"); else if(kk===k) x.classList.add("no"); });
+    document.getElementById("exp").innerHTML = '<div class="explain"><strong>'+(right?"¡Bien!":"La respuesta es la "+"ABC"[it.a]+".")+'</strong><p>'+esc(it.e)+'</p></div>'+
+      '<div class="row-btns" style="margin-top:12px"><button class="btn btn-main" id="nextQ">'+(Q.i+1<Q.order.length?"Siguiente pregunta":"Ver mi resultado")+'</button><button class="btn btn-line" data-go="mapa-'+it.m+'">Ver el Mapa '+it.m+'</button></div>';
+    document.getElementById("nextQ").addEventListener("click", function(){ Q.i++; quizStep(); });
+    document.getElementById("exp").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }); });
+}
+function quizEnd(){
+  var best = +(sget("bn_best")||0); if(Q.ok > best) sset("bn_best", String(Q.ok));
+  var msg = Q.ok >= 13 ? "Tienes la neuro ordenada. Repasa los mapas de las que fallaste." : Q.ok >= 9 ? "Vas bien. Las que fallaste te dicen qué módulo repasar." : "Empieza por la Parte 1: con esas bases el resto sale solo.";
+  frame("Tu resultado","inicio",true,'<div class="quiz-card" style="text-align:center"><p class="eyebrow">Tu resultado</p><div class="score">'+Q.ok+' / '+Q.order.length+'</div><p style="margin:0">'+msg+'</p></div>'+
+    '<div class="row-btns"><button class="btn btn-main" id="redo">Hacerlo de nuevo</button><button class="btn btn-soft" data-go="estudiar">Ir a estudiar</button></div>');
+  document.getElementById("redo").addEventListener("click", quiz);
+}
+
+/* ---------- arranque ---------- */
+/* link de entrega que entra directo: …netlify.app/#entrar-CODIGO */
+var auto = (location.hash||"").match(/^#entrar-([A-Za-z0-9]+)$/);
+if(auto){
+  sha(auto[1].toUpperCase()).then(function(h){
+    if(HASHES[h]) sset("bn_ok", h);
+    try{ history.replaceState(null, "", location.pathname + "#inicio"); }catch(e){ location.hash = "inicio"; }
+    if(HASHES[sget("bn_ok")]) openApp(); else document.getElementById("code").focus();
+  }, function(){ document.getElementById("code").focus(); });
+} else if(HASHES[sget("bn_ok")]) openApp(); else document.getElementById("code").focus();
+if("serviceWorker" in navigator && /^https:/.test(location.protocol) && !/claude\.ai|claudeusercontent/.test(location.hostname)){
+  try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){}
+}
+})();
+</script>
+
+</body>
+</html>
